@@ -92,6 +92,14 @@ export interface ReviewerScoreEntry {
   notes: string;
 }
 
+export interface ProposalDocument {
+  fileName: string;
+  storedFileName?: string;
+  url: string;
+  sizeBytes: number;
+  uploadedAt: string;
+}
+
 export interface ProposalItem {
   id: string;
   ticketNo: string;
@@ -116,6 +124,7 @@ export interface ProposalItem {
   convertedToImpl?: boolean;
   dateSubmitted: string;
   geotagCoord?: string;
+  proposalDocument?: ProposalDocument;
 }
 
 export interface ProjectMilestone {
@@ -150,6 +159,7 @@ export interface ProjectItem {
   lpjStatus: 'Belum' | 'Review' | 'Terverifikasi';
   bastSigned: boolean;
   exitStrategy: string;
+  proposalDocument?: ProposalDocument;
 }
 
 export interface CharityItem {
@@ -169,6 +179,7 @@ export interface CharityItem {
   disbursementStatus: 'Verifikasi' | 'Menunggu Persetujuan' | 'Cair ke Penerima' | 'BAST Selesai';
   bastNo?: string;
   dateSubmitted: string;
+  proposalDocument?: ProposalDocument;
 }
 
 export interface FlagshipPerformanceScores {

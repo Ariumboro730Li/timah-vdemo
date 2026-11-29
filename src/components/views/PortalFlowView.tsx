@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ArrowRight,
   RefreshCcw,
@@ -9,17 +9,23 @@ import {
   AlertTriangle,
   CalendarRange,
   FileCheck2,
+  FileText,
   Hammer,
   Award,
   Store,
   TrendingUp,
   Lock,
   MessageSquareWarning,
-  ShoppingBag
+  ShoppingBag,
+  Upload,
+  Eye,
+  Trash2,
+  Download
 } from 'lucide-react';
-import { NavView, ProposalItem } from '../../types';
+import { NavView, ProposalDocument, ProposalItem } from '../../types';
 import { useAppState } from '../../context/AppStateContext';
 import { isViewAllowedInJourney, maskNik } from '../../utils/rbac';
+import { PdfViewerModal, formatPdfFileSize } from '../common/PdfViewerModal';
 
 interface PortalFlowViewProps {
   onNavigate: (view: NavView) => void;
@@ -69,39 +75,121 @@ export const PortalFlowView: React.FC<PortalFlowViewProps> = ({ onNavigate }) =>
   const [nik, setNik] = useState('');
   const [legalityNo, setLegalityNo] = useState('');
   const [programType, setProgramType] = useState<ProposalItem['programType']>('Program PPM');
-  const [channel, setChannel] = useState<ProposalItem['channel']>('Portal Web/Mobile');
   const [category, setCategory] = useState('Pemberdayaan Pertanian');
   const [requestedAmount, setRequestedAmount] = useState(50000000);
   const [location, setLocation] = useState('Muntok, Bangka Barat');
-  const [ring, setRing] = useState<'Ring 1' | 'Ring 2' | 'Ring 3'>('Ring 1');
+  const [proposalFile, setProposalFile] = useState<File | null>(null);
+  const [proposalPreviewUrl, setProposalPreviewUrl] = useState<string | null>(null);
+  const [pdfError, setPdfError] = useState<string>('');
+  const [isUploadingPdf, setIsUploadingPdf] = useState(false);
+  const [previewPdfModal, setPreviewPdfModal] = useState<{ doc: ProposalDocument; subtitle?: string } | null>(null);
+  const pdfInputRef = useRef<HTMLInputElement>(null);
   const [lastCreatedTicket, setLastCreatedTicket] = useState<string>('');
 
   // Track & Trace state
   const [trackQuery, setTrackQuery] = useState('PROP-2026-104');
 
-  const handlePortalSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    return () => {
+      if (proposalPreviewUrl) {
+        URL.revokeObjectURL(proposalPreviewUrl);
+      }
+    };
+  }, [proposalPreviewUrl]);
+
+  const handleSelectPdfFile = (file: File | null) => {
+    setPdfError('');
+    if (proposalPreviewUrl) {
+      URL.revokeObjectURL(proposalPreviewUrl);
+      setProposalPreviewUrl(null);
+    }
+    if (!file) {
+      setProposalFile(null);
+      return;
+    }
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      setProposalFile(null);
+      setPdfError('Format file tidak didukung. Wajib mengunggah file proposal berformat PDF (.pdf).');
+      if (pdfInputRef.current) pdfInputRef.current.value = '';
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      setProposalFile(null);
+      setPdfError('Ukuran file PDF melebihi batas maksimal 15 MB.');
+      if (pdfInputRef.current) pdfInputRef.current.value = '';
+      return;
+    }
+    setProposalFile(file);
+    setProposalPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handlePortalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!applicant.trim() || nik.replace(/\D/g, '').length !== 16) {
       state.showToast('Nama Pemohon wajib diisi dan NIK harus 16 digit.', 'warning');
       return;
     }
-    const created = state.submitProposal({
-      applicant: applicant.trim(),
-      nik: nik.replace(/\D/g, ''),
-      legalityNo: legalityNo.trim() || 'SK-DESA/2026',
-      channel,
-      programType,
-      category,
-      requestedAmount: Number(requestedAmount),
-      location,
-      ring,
-      geotagCoord: '-2.0642, 105.1614'
-    });
-    setLastCreatedTicket(created.ticketNo);
-    setTrackQuery(created.ticketNo);
-    setApplicant('');
-    setNik('');
-    setLegalityNo('');
+    if (!proposalFile) {
+      setPdfError('Dokumen Proposal (PDF) wajib diunggah sebelum mengirim permohonan.');
+      state.showToast('Wajib mengunggah dokumen proposal berformat PDF (.pdf).', 'warning');
+      return;
+    }
+
+    setIsUploadingPdf(true);
+    setPdfError('');
+    try {
+      const uploadRes = await fetch('/api/uploads/proposal', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/pdf',
+          'X-File-Name': encodeURIComponent(proposalFile.name)
+        },
+        body: proposalFile
+      });
+      const uploadJson = await uploadRes.json().catch(() => ({}));
+      if (!uploadRes.ok || !uploadJson?.url) {
+        const msg = uploadJson?.error || 'Gagal mengunggah file PDF proposal ke server.';
+        setPdfError(msg);
+        state.showToast(msg, 'warning');
+        return;
+      }
+
+      const uploadedDoc: ProposalDocument = {
+        fileName: uploadJson.fileName || proposalFile.name,
+        storedFileName: uploadJson.storedFileName,
+        url: uploadJson.url,
+        sizeBytes: uploadJson.sizeBytes || proposalFile.size,
+        uploadedAt: uploadJson.uploadedAt || new Date().toISOString()
+      };
+
+      const created = state.submitProposal({
+        applicant: applicant.trim(),
+        nik: nik.replace(/\D/g, ''),
+        legalityNo: legalityNo.trim() || 'SK-DESA/2026',
+        channel: 'Portal Web/Mobile',
+        programType,
+        category,
+        requestedAmount: Number(requestedAmount),
+        location,
+        ring: 'Ring 1',
+        geotagCoord: '-2.0642, 105.1614',
+        proposalDocument: uploadedDoc
+      });
+      setLastCreatedTicket(created.ticketNo);
+      setTrackQuery(created.ticketNo);
+      setApplicant('');
+      setNik('');
+      setLegalityNo('');
+      handleSelectPdfFile(null);
+      if (pdfInputRef.current) pdfInputRef.current.value = '';
+    } catch {
+      const msg = 'Koneksi upload gagal. Pastikan server berjalan lalu coba unggah PDF kembali.';
+      setPdfError(msg);
+      state.showToast(msg, 'warning');
+    } finally {
+      setIsUploadingPdf(false);
+    }
   };
 
   const trackedProposal = state.proposals.find(
@@ -698,19 +786,6 @@ export const PortalFlowView: React.FC<PortalFlowViewProps> = ({ onNavigate }) =>
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700 block">Kanal Permohonan</label>
-                <select
-                  value={channel}
-                  onChange={(e) => setChannel(e.target.value as ProposalItem['channel'])}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white outline-none focus:border-sky-500"
-                >
-                  <option value="Portal Web/Mobile">Portal Web / Mobile</option>
-                  <option value="Aplikasi TEO">Aplikasi Eksisting (TEO)</option>
-                  <option value="Surat OCR">Surat Masuk (Scan OCR)</option>
-                  <option value="Fast-Track Darurat">Bencana / Kedaruratan (Fast-Track)</option>
-                </select>
-              </div>
-              <div className="space-y-1">
                 <label className="font-semibold text-slate-700 block">Jenis Program</label>
                 <select
                   value={programType}
@@ -748,38 +823,144 @@ export const PortalFlowView: React.FC<PortalFlowViewProps> = ({ onNavigate }) =>
                   className="w-full px-3 py-2 border border-slate-200 rounded-lg outline-none focus:border-sky-500"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="font-semibold text-slate-700 block">Wilayah / Lokasi</label>
-                  <input
-                    type="text"
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg outline-none focus:border-sky-500"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="font-semibold text-slate-700 block">Zona Operasi</label>
-                  <select
-                    value={ring}
-                    onChange={(e) => setRing(e.target.value as 'Ring 1' | 'Ring 2' | 'Ring 3')}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white outline-none focus:border-sky-500"
+              <div className="space-y-1 md:col-span-2">
+                <label className="font-semibold text-slate-700 block">Wilayah / Lokasi</label>
+                <input
+                  type="text"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg outline-none focus:border-sky-500"
+                />
+              </div>
+            </div>
+
+            {/* Mandatory Proposal PDF Upload */}
+            <div className="space-y-2 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="font-semibold text-slate-700 block">
+                  Upload Dokumen Proposal (PDF) *
+                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-slate-500 font-medium">Wajib format .pdf · Maksimal 15 MB</span>
+                  <a
+                    href="/templates/Contoh-Proposal-CSR-PT-Timah.pdf"
+                    download="Contoh-Proposal-CSR-PT-Timah.pdf"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-semibold transition-colors"
                   >
-                    <option value="Ring 1">Ring 1</option>
-                    <option value="Ring 2">Ring 2</option>
-                    <option value="Ring 3">Ring 3</option>
-                  </select>
+                    <Download className="w-4 h-4" />
+                    <span>Unduh Contoh PDF</span>
+                  </a>
                 </div>
               </div>
+
+              <input
+                ref={pdfInputRef}
+                type="file"
+                accept="application/pdf,.pdf"
+                onChange={(e) => handleSelectPdfFile(e.target.files?.[0] || null)}
+                className="hidden"
+                id="proposal-pdf-upload"
+              />
+
+              {!proposalFile ? (
+                <label
+                  htmlFor="proposal-pdf-upload"
+                  className={`flex flex-col sm:flex-row items-center justify-between gap-3 p-4 rounded-xl border-2 border-dashed cursor-pointer transition-colors ${
+                    pdfError
+                      ? 'border-rose-400 bg-rose-50/50 hover:bg-rose-50'
+                      : 'border-slate-300 bg-slate-50 hover:border-sky-400 hover:bg-sky-50/40'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="w-10 h-10 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center flex-shrink-0">
+                      <Upload className="w-5 h-5" />
+                    </span>
+                    <div>
+                      <div className="font-bold text-slate-800">Pilih File Proposal PDF dari Perangkat Anda</div>
+                      <div className="text-slate-500">
+                        Lampirkan surat permohonan, proposal kegiatan, dan RAB dalam satu berkas PDF.
+                      </div>
+                    </div>
+                  </div>
+                  <span className="px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-800 font-semibold flex-shrink-0">
+                    Pilih File PDF
+                  </span>
+                </label>
+              ) : (
+                <div className="p-4 rounded-xl border border-emerald-300 bg-emerald-50/60 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-10 h-10 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center flex-shrink-0">
+                      <FileText className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-900 truncate">{proposalFile.name}</div>
+                      <div className="text-emerald-800 font-medium">
+                        PDF siap diunggah &bull; {formatPdfFileSize(proposalFile.size)}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {proposalPreviewUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewPdfModal({
+                            doc: {
+                              fileName: proposalFile.name,
+                              url: proposalPreviewUrl,
+                              sizeBytes: proposalFile.size,
+                              uploadedAt: new Date().toISOString()
+                            },
+                            subtitle: 'Pratinjau sebelum dikirim'
+                          })
+                        }
+                        className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-semibold inline-flex items-center gap-1.5"
+                      >
+                        <Eye className="w-4 h-4" />
+                        <span>Pratinjau PDF</span>
+                      </button>
+                    )}
+                    <label
+                      htmlFor="proposal-pdf-upload"
+                      className="px-3 py-1.5 rounded-lg bg-white border border-sky-300 hover:bg-sky-50 text-sky-800 font-semibold cursor-pointer"
+                    >
+                      Ganti File
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleSelectPdfFile(null);
+                        if (pdfInputRef.current) pdfInputRef.current.value = '';
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-700 font-semibold inline-flex items-center gap-1"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>Hapus</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {pdfError && (
+                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                  <span>{pdfError}</span>
+                </div>
+              )}
             </div>
 
             <div className="pt-2 flex justify-end">
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold inline-flex items-center gap-2 shadow-xs"
+                disabled={isUploadingPdf}
+                className="px-5 py-2.5 rounded-lg bg-sky-700 hover:bg-sky-800 disabled:bg-sky-400 text-white font-semibold inline-flex items-center gap-2 shadow-xs"
               >
                 <Send className="w-4 h-4" />
-                <span>Kirim Proposal & Jalankan Validasi SBR Otomatis</span>
+                <span>
+                  {isUploadingPdf
+                    ? 'Mengunggah PDF & Mengirim Proposal...'
+                    : 'Kirim Proposal & Jalankan Validasi SBR Otomatis'}
+                </span>
               </button>
             </div>
           </form>
@@ -908,6 +1089,21 @@ export const PortalFlowView: React.FC<PortalFlowViewProps> = ({ onNavigate }) =>
                     <p className="font-mono text-slate-500 mt-0.5">
                       NIK Terverifikasi: {maskNik(trackedProposal.nik, state.userRole)}
                     </p>
+                    {trackedProposal.proposalDocument && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewPdfModal({
+                            doc: trackedProposal.proposalDocument!,
+                            subtitle: `${trackedProposal.ticketNo} • ${trackedProposal.applicant}`
+                          })
+                        }
+                        className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 font-semibold"
+                      >
+                        <FileText className="w-4 h-4" />
+                        <span>Lihat Proposal PDF ({trackedProposal.proposalDocument.fileName})</span>
+                      </button>
+                    )}
                   </div>
                   <div className="text-right">
                     <div className="text-slate-500">Nilai Pengajuan</div>
@@ -1048,6 +1244,11 @@ export const PortalFlowView: React.FC<PortalFlowViewProps> = ({ onNavigate }) =>
           </div>
         </div>
       )}
+      <PdfViewerModal
+        document={previewPdfModal?.doc || null}
+        subtitle={previewPdfModal?.subtitle}
+        onClose={() => setPreviewPdfModal(null)}
+      />
     </div>
   );
 };

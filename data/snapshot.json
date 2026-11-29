@@ -1,9 +1,9 @@
 {
   "meta": {
     "version": "1.0.0",
-    "revision": 1,
-    "updatedAt": "2026-11-27T18:13:05.615Z",
-    "lastOperation": "Snapshot dikosongkan (data awal bersih)"
+    "revision": 53,
+    "updatedAt": "2026-11-29T02:51:48.142Z",
+    "lastOperation": "Koperasi & PUMK: Rekonsiliasi pembayaran angsuran VA Rp 1.716.667 (PUMK-2026-130)"
   },
   "monthlyBudgetData": [
     {
@@ -106,12 +106,12 @@
   "pillarDistributionData": [
     {
       "name": "Pilar Ekonomi (PPM & PUMK)",
-      "value": 0,
+      "value": 0.68,
       "color": "#0284c7"
     },
     {
       "name": "Pilar Lingkungan (Reklamasi)",
-      "value": 0,
+      "value": 0.54,
       "color": "#16a34a"
     },
     {
@@ -129,9 +129,7 @@
     {
       "region": "Bangka",
       "budget": 1.22,
-      "projects": 2,
-      "anggaran": 0,
-      "realisasi": 0
+      "projects": 2
     }
   ],
   "pumkNplTrendData": [
@@ -173,7 +171,67 @@
     }
   ],
   "socialMapping": [],
-  "rkapList": [],
+  "rkapList": [
+    {
+      "id": "rka-imp-1795915866231-0",
+      "code": "RKA-2026-006",
+      "title": "Digitalisasi Pembukuan & Akses Pasar Koperasi Nelayan Sungailiat",
+      "pillar": "Ekonomi",
+      "sdgs": [
+        "SDG 8",
+        "SDG 14"
+      ],
+      "location": "Sungailiat, Bangka",
+      "ring": "Ring 1",
+      "budget": 680000000,
+      "committedBudget": 0,
+      "realizedBudget": 0,
+      "priorityScore": 82,
+      "status": "Review Kabid",
+      "version": "v1.0 (Import)",
+      "kpiTarget": "5 koperasi terdigitalisasi, omzet naik 30%",
+      "baseline": "Baseline impor RKAP 2026",
+      "synergyPartner": "Dinas Koperasi Kab. Bangka",
+      "theoryOfChange": {
+        "input": "Anggaran Rp 680.000.000",
+        "activity": "Pelaksanaan Digitalisasi Pembukuan & Akses Pasar Koperasi Nelayan Sungailiat",
+        "output": "5 koperasi terdigitalisasi, omzet naik 30%",
+        "outcome": "Peningkatan kapasitas & kesejahteraan masyarakat sasaran",
+        "impact": "Dampak sosial-ekonomi berkelanjutan di wilayah operasi",
+        "riskSafeguard": "Pemantauan risiko lapangan & kepatuhan tata kelola"
+      }
+    },
+    {
+      "id": "rka-imp-1795915866231-1",
+      "code": "RKA-2026-007",
+      "title": "Konservasi Terumbu Karang & Transplantasi Biota Laut Belinyu",
+      "pillar": "Lingkungan",
+      "sdgs": [
+        "SDG 14",
+        "SDG 13"
+      ],
+      "location": "Belinyu, Bangka",
+      "ring": "Ring 1",
+      "budget": 540000000,
+      "committedBudget": 540000000,
+      "realizedBudget": 0,
+      "priorityScore": 82,
+      "status": "Disetujui Direksi",
+      "version": "v1.0 (Import)",
+      "kpiTarget": "1.200 modul terumbu karang aktif, tutupan karang naik 25%",
+      "baseline": "Baseline impor RKAP 2026",
+      "synergyPartner": "Pokmaswas Pesisir Belinyu",
+      "theoryOfChange": {
+        "input": "Anggaran Rp 540.000.000",
+        "activity": "Pelaksanaan Konservasi Terumbu Karang & Transplantasi Biota Laut Belinyu",
+        "output": "1.200 modul terumbu karang aktif, tutupan karang naik 25%",
+        "outcome": "Peningkatan kapasitas & kesejahteraan masyarakat sasaran",
+        "impact": "Dampak sosial-ekonomi berkelanjutan di wilayah operasi",
+        "riskSafeguard": "Pemantauan risiko lapangan & kepatuhan tata kelola"
+      },
+      "convertedToImpl": true
+    }
+  ],
   "scoringRubric": [
     {
       "id": "c1",
@@ -270,20 +328,907 @@
       "approver": "Direksi / Komite"
     }
   ],
-  "proposals": [],
-  "projects": [],
+  "proposals": [
+    {
+      "applicant": "Lembaga ABCD",
+      "nik": "1212122121211211",
+      "legalityNo": "SK-KADES/12345",
+      "channel": "Portal Web/Mobile",
+      "programType": "Program PPM",
+      "category": "Pemberdayaan Pertanian",
+      "requestedAmount": 500000000,
+      "location": "Muntok, Bangka Barat",
+      "ring": "Ring 1",
+      "geotagCoord": "-2.0642, 105.1614",
+      "id": "prop-1795916502663",
+      "ticketNo": "PROP-2026-109",
+      "sbrStatus": "Unik (Bersih)",
+      "nlpSimilarityPercent": 21,
+      "adminScreeningStatus": "Lolos",
+      "reviewerScores": [
+        {
+          "reviewerName": "Hendra Saputra (Reviewer BI)",
+          "date": "27 Nov 2026",
+          "totalScore": 85,
+          "notes": "Kelayakan administratif dan dampak sosial sesuai target Ring operasi."
+        }
+      ],
+      "score": 85,
+      "recommendation": "Prioritas Disetujui",
+      "committeeDecision": "Disetujui Komite",
+      "approvalStatus": "Disetujui",
+      "dateSubmitted": "27 Nov 2026",
+      "convertedToImpl": true
+    },
+    {
+      "applicant": "KL kl kl kl KL kl kl kl",
+      "nik": "1111111111111111",
+      "legalityNo": "SK-KADES/1212121",
+      "channel": "Portal Web/Mobile",
+      "programType": "Program PPM",
+      "category": "Pemberdayaan Pertanian",
+      "requestedAmount": 500000000,
+      "location": "Muntok, Bangka Barat",
+      "ring": "Ring 1",
+      "geotagCoord": "-2.0642, 105.1614",
+      "id": "prop-1795915308699",
+      "ticketNo": "PROP-2026-108",
+      "sbrStatus": "Unik (Bersih)",
+      "nlpSimilarityPercent": 10,
+      "adminScreeningStatus": "Lolos",
+      "reviewerScores": [
+        {
+          "reviewerName": "Hendra Saputra (Reviewer BI)",
+          "date": "27 Nov 2026",
+          "totalScore": 85,
+          "notes": "Kelayakan administratif dan dampak sosial sesuai target Ring operasi."
+        }
+      ],
+      "score": 85,
+      "recommendation": "Prioritas Disetujui",
+      "committeeDecision": "Disetujui Komite",
+      "approvalStatus": "Disetujui",
+      "dateSubmitted": "27 Nov 2026",
+      "convertedToImpl": true
+    }
+  ],
+  "projects": [
+    {
+      "id": "prj-1795916632082",
+      "spkNo": "SPK/CSR/2026/003",
+      "sourceProposalTicket": "PROP-2026-109",
+      "title": "Pemberdayaan Pertanian — Lembaga ABCD",
+      "partner": "Lembaga ABCD",
+      "pillar": "Ekonomi",
+      "location": "Muntok, Bangka Barat",
+      "geotagCoord": "-2.0642, 105.1614",
+      "contractValue": 500000000,
+      "realizedValue": 500000000,
+      "currentTerm": "Pencairan Penuh (100%)",
+      "sapPoNo": "450089502",
+      "sapStatus": "Settled",
+      "geotagPhotos": 13,
+      "qrAttendanceCount": 0,
+      "progressPercent": 100,
+      "ragStatus": "Hijau",
+      "changeRequests": 0,
+      "lpjStatus": "Terverifikasi",
+      "bastSigned": true,
+      "exitStrategy": "Pendampingan kelompok selama 12 bulan menuju kemandirian operasional",
+      "milestones": [
+        {
+          "id": "m1",
+          "name": "Penerbitan SPK & Verifikasi Rekening",
+          "targetDate": "10 Des 2026",
+          "weightPercent": 30,
+          "status": "Selesai"
+        },
+        {
+          "id": "m2",
+          "name": "Realisasi Fisik & Pendampingan Lapangan",
+          "targetDate": "20 Jan 2027",
+          "weightPercent": 50,
+          "status": "Berjalan"
+        },
+        {
+          "id": "m3",
+          "name": "LPJ & Serah Terima BAST",
+          "targetDate": "15 Feb 2027",
+          "weightPercent": 20,
+          "status": "Tertunda"
+        }
+      ]
+    },
+    {
+      "id": "prj-1795916324355",
+      "spkNo": "SPK/CSR/2026/002",
+      "sourceRkapCode": "RKA-2026-007",
+      "title": "Konservasi Terumbu Karang & Transplantasi Biota Laut Belinyu",
+      "partner": "Pokmaswas Pesisir Belinyu",
+      "pillar": "Lingkungan",
+      "location": "Belinyu, Bangka",
+      "geotagCoord": "-2.1316, 106.1169",
+      "contractValue": 540000000,
+      "realizedValue": 0,
+      "currentTerm": "Inisiasi / Persiapan SPK (0%)",
+      "sapPoNo": "450089401",
+      "sapStatus": "Pending Approval",
+      "geotagPhotos": 0,
+      "qrAttendanceCount": 0,
+      "progressPercent": 10,
+      "ragStatus": "Hijau",
+      "changeRequests": 0,
+      "lpjStatus": "Belum",
+      "bastSigned": false,
+      "exitStrategy": "Pengelolaan mandiri masyarakat berdasarkan outcome: Peningkatan kapasitas & kesejahteraan masyarakat sasaran",
+      "milestones": [
+        {
+          "id": "m1",
+          "name": "Assessment Baseline & Mobilisasi Mitra",
+          "targetDate": "15 Des 2026",
+          "weightPercent": 30,
+          "status": "Berjalan"
+        },
+        {
+          "id": "m2",
+          "name": "Pelaksanaan Kegiatan Utama & Pembinaan",
+          "targetDate": "15 Feb 2027",
+          "weightPercent": 45,
+          "status": "Tertunda"
+        },
+        {
+          "id": "m3",
+          "name": "Verifikasi Output, LPJ & Serah Terima BAST",
+          "targetDate": "30 Mar 2027",
+          "weightPercent": 25,
+          "status": "Tertunda"
+        }
+      ]
+    },
+    {
+      "id": "prj-1795915556885",
+      "spkNo": "SPK/CSR/2026/001",
+      "sourceProposalTicket": "PROP-2026-108",
+      "title": "Pemberdayaan Pertanian — KL kl kl kl KL kl kl kl",
+      "partner": "KL kl kl kl KL kl kl kl",
+      "pillar": "Ekonomi",
+      "location": "Muntok, Bangka Barat",
+      "geotagCoord": "-2.0642, 105.1614",
+      "contractValue": 500000000,
+      "realizedValue": 500000000,
+      "currentTerm": "Termin Lanjutan (75%)",
+      "sapPoNo": "450089500",
+      "sapStatus": "Settled",
+      "geotagPhotos": 9,
+      "qrAttendanceCount": 0,
+      "progressPercent": 100,
+      "ragStatus": "Hijau",
+      "changeRequests": 0,
+      "lpjStatus": "Terverifikasi",
+      "bastSigned": true,
+      "exitStrategy": "Pendampingan kelompok selama 12 bulan menuju kemandirian operasional",
+      "milestones": [
+        {
+          "id": "m1",
+          "name": "Penerbitan SPK & Verifikasi Rekening",
+          "targetDate": "10 Des 2026",
+          "weightPercent": 30,
+          "status": "Selesai"
+        },
+        {
+          "id": "m2",
+          "name": "Realisasi Fisik & Pendampingan Lapangan",
+          "targetDate": "20 Jan 2027",
+          "weightPercent": 50,
+          "status": "Berjalan"
+        },
+        {
+          "id": "m3",
+          "name": "LPJ & Serah Terima BAST",
+          "targetDate": "15 Feb 2027",
+          "weightPercent": 20,
+          "status": "Tertunda"
+        }
+      ]
+    }
+  ],
   "charities": [],
   "flagships": [],
-  "pumkApplications": [],
-  "pumkLoans": [],
+  "pumkApplications": [
+    {
+      "applicantName": "jkjkajkjak",
+      "businessName": "kjkjaskjaksja",
+      "nik": "1212111111111111",
+      "nibOrAhu": "NIB-0220109981234",
+      "businessType": "Kuliner Olahan Ikan",
+      "location": "Muntok, Bangka Barat",
+      "geotagCoord": "-2.0642, 105.1614",
+      "requestedPlafon": 40000000,
+      "tenorMonths": 24,
+      "fiveC": {
+        "character": 85,
+        "capacity": 80,
+        "capital": 75,
+        "condition": 82,
+        "collateral": 78
+      },
+      "creditScore": 80.3,
+      "recommendedPlafon": 40000000,
+      "fieldSurveyDone": true,
+      "id": "app-1795920616342",
+      "regNo": "REG-PUMK-2026-001",
+      "status": "Disetujui & Cair"
+    }
+  ],
+  "pumkLoans": [
+    {
+      "id": "loan-1795920644818",
+      "contractNo": "PUMK-2026-130",
+      "vaNumber": "887910250000",
+      "borrowerName": "kjkjaskjaksja",
+      "nik": "1212111111111111",
+      "businessType": "Kuliner Olahan Ikan",
+      "location": "Muntok, Bangka Barat",
+      "geotagCoord": "-2.0642, 105.1614",
+      "ceiling": 40000000,
+      "remainingPrincipal": 0,
+      "monthlyInstallment": 1716667,
+      "tenorMonths": 24,
+      "paidInstallments": 24,
+      "dpd": 0,
+      "collectibility": "Lancar",
+      "creditScore": 80,
+      "lastPaymentDate": "27 Nov 2026 (VA Bank)",
+      "graduationStatus": "Pemula",
+      "collectionAssigned": false
+    }
+  ],
   "cooperatives": [],
   "umkCatalog": [],
   "monevIndicators": [],
-  "monevIssues": [],
+  "monevIssues": [
+    {
+      "programTitle": "Program Pemberdayaan Masyarakat Desa",
+      "location": "Muntok, Bangka Barat",
+      "category": "Keluhan Warga (Grievance)",
+      "source": "Grievance Masyarakat",
+      "description": "Juannnn cokkk urangg",
+      "pic": "Tim Monev & Grievance CSR",
+      "deadline": "07 Des 2026",
+      "status": "Selesai Verifikasi",
+      "slaDaysRemaining": 0,
+      "geotagCoord": "-2.0642, 105.1614",
+      "id": "iss-1795915734015",
+      "ticketNo": "GRV-2026-001"
+    }
+  ],
   "lessonsLearned": [],
-  "sbrDatabase": [],
+  "sbrDatabase": [
+    {
+      "nik": "1212111111111111",
+      "name": "kjkjaskjaksja",
+      "address": "Muntok, Bangka Barat",
+      "ring": "Ring 1",
+      "isBlacklisted": false,
+      "graduationStatus": "Pemula",
+      "programHistory": [
+        {
+          "year": 2026,
+          "programName": "Pendanaan UMK (PUMK-2026-130)",
+          "type": "Pinjaman PUMK",
+          "amount": 40000000,
+          "status": "Aktif / Lancar"
+        },
+        {
+          "year": 2026,
+          "programName": "Onboarding PUMK Kuliner Olahan Ikan (REG-PUMK-2026-001)",
+          "type": "Pendanaan PUMK",
+          "amount": 40000000,
+          "status": "Pengajuan PUMK (Onboarding 5C)"
+        }
+      ]
+    },
+    {
+      "nik": "1212122121211211",
+      "name": "Lembaga ABCD",
+      "address": "Muntok, Bangka Barat",
+      "ring": "Ring 1",
+      "isBlacklisted": false,
+      "graduationStatus": "Pemula",
+      "programHistory": [
+        {
+          "year": 2026,
+          "programName": "Pemberdayaan Pertanian (SPK/CSR/2026/003)",
+          "type": "Program PPM",
+          "amount": 500000000,
+          "status": "Disetujui & Aktif di Implementasi"
+        },
+        {
+          "year": 2026,
+          "programName": "Pemberdayaan Pertanian (PROP-2026-109)",
+          "type": "Program PPM",
+          "amount": 500000000,
+          "status": "Pengajuan Proposal (Menunggu Seleksi)"
+        }
+      ]
+    },
+    {
+      "nik": "1111111111111111",
+      "name": "KL kl kl kl KL kl kl kl",
+      "address": "Muntok, Bangka Barat",
+      "ring": "Ring 1",
+      "isBlacklisted": false,
+      "graduationStatus": "Pemula",
+      "programHistory": [
+        {
+          "year": 2026,
+          "programName": "Pemberdayaan Pertanian (SPK/CSR/2026/001)",
+          "type": "Program PPM",
+          "amount": 500000000,
+          "status": "Disetujui & Aktif di Implementasi"
+        },
+        {
+          "year": 2026,
+          "programName": "Pemberdayaan Pertanian (PROP-2026-108)",
+          "type": "Program PPM",
+          "amount": 500000000,
+          "status": "Pengajuan Proposal (Menunggu Seleksi)"
+        }
+      ]
+    }
+  ],
   "partners": [],
-  "programAssets": [],
+  "programAssets": [
+    {
+      "id": "ast-1795916683304",
+      "assetCode": "AST-CSR-2026-002",
+      "assetName": "Pemberdayaan Pertanian — Lembaga ABCD",
+      "programTitle": "Pemberdayaan Pertanian — Lembaga ABCD",
+      "recipientCommunity": "Lembaga ABCD",
+      "bastNo": "BAST/CSR/2026/002",
+      "handoverDate": "27 Nov 2026",
+      "value": 500000000,
+      "location": "Muntok, Bangka Barat",
+      "geotagCoord": "-2.0642, 105.1614",
+      "condition": "Baik",
+      "maintenanceSchedule": "Triwulan II 2027"
+    },
+    {
+      "id": "ast-1795916392382",
+      "assetCode": "AST-CSR-2026-001",
+      "assetName": "Pemberdayaan Pertanian — KL kl kl kl KL kl kl kl",
+      "programTitle": "Pemberdayaan Pertanian — KL kl kl kl KL kl kl kl",
+      "recipientCommunity": "KL kl kl kl KL kl kl kl",
+      "bastNo": "BAST/CSR/2026/001",
+      "handoverDate": "27 Nov 2026",
+      "value": 500000000,
+      "location": "Muntok, Bangka Barat",
+      "geotagCoord": "-2.0642, 105.1614",
+      "condition": "Baik",
+      "maintenanceSchedule": "Triwulan II 2027"
+    }
+  ],
   "risks": [],
-  "auditLogs": []
+  "auditLogs": [
+    {
+      "id": "log-1795920708124-877",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920707924-310",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920707707-143",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920707457-467",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920707207-942",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920706974-917",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920706757-632",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920706532-436",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920706307-559",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920706057-41",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920705824-608",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920705624-260",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920705391-152",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920705174-190",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920704941-699",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920704724-518",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920704507-429",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920704308-678",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920704091-189",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920703891-840",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920703643-850",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920702935-53",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920702176-800",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920697861-14",
+      "timestamp": "27 Nov 2026 09:51 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Rekonsiliasi pembayaran angsuran VA Rp 1.716.667",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920644819-882",
+      "timestamp": "27 Nov 2026 09:50 WIB",
+      "user": "Ir. Ahmad Zulkarnain",
+      "role": "Kepala Divisi CSR",
+      "module": "Koperasi & PUMK",
+      "action": "Akad e-Sign & pencairan pinjaman ke VA 887910250000",
+      "objectRef": "PUMK-2026-130",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920638966-927",
+      "timestamp": "27 Nov 2026 09:50 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Tahap permohonan -> Komite Pendanaan",
+      "objectRef": "REG-PUMK-2026-001",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920622975-424",
+      "timestamp": "27 Nov 2026 09:50 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Tahap permohonan -> Survei Lapangan",
+      "objectRef": "REG-PUMK-2026-001",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795920616342-82",
+      "timestamp": "27 Nov 2026 09:50 WIB",
+      "user": "Budi Santoso",
+      "role": "Kabid Koperasi & PUMK",
+      "module": "Koperasi & PUMK",
+      "action": "Onboarding permohonan pembiayaan baru & SBR (Skor 5C: 80.3)",
+      "objectRef": "REG-PUMK-2026-001",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795916683304-742",
+      "timestamp": "27 Nov 2026 08:44 WIB",
+      "user": "Hendra Saputra",
+      "role": "Kabid Implementasi CSR",
+      "module": "Implementasi & Aset",
+      "action": "Penutupan LPJ, BAST e-Sign (BAST/CSR/2026/002) & registrasi Aset",
+      "objectRef": "SPK/CSR/2026/003",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795916678762-215",
+      "timestamp": "27 Nov 2026 08:44 WIB",
+      "user": "Hendra Saputra",
+      "role": "Kabid Implementasi CSR",
+      "module": "Implementasi PPM",
+      "action": "Verifikasi output lapangan & pencairan SAP (100%)",
+      "objectRef": "SPK/CSR/2026/003",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795916674945-705",
+      "timestamp": "27 Nov 2026 08:44 WIB",
+      "user": "Hendra Saputra",
+      "role": "Kabid Implementasi CSR",
+      "module": "Implementasi PPM",
+      "action": "Verifikasi output lapangan & pencairan SAP (75%)",
+      "objectRef": "SPK/CSR/2026/003",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795916672678-569",
+      "timestamp": "27 Nov 2026 08:44 WIB",
+      "user": "Hendra Saputra",
+      "role": "Kabid Implementasi CSR",
+      "module": "Implementasi PPM",
+      "action": "Verifikasi output lapangan & pencairan SAP (45%)",
+      "objectRef": "SPK/CSR/2026/003",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795916632082-270",
+      "timestamp": "27 Nov 2026 08:43 WIB",
+      "user": "Direktur Operasional & SDM",
+      "role": "Direksi",
+      "module": "Persetujuan Proposal",
+      "action": "Persetujuan e-Sign (Direksi / Komite) & otomatis masuk Implementasi",
+      "objectRef": "PROP-2026-109",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795916579596-407",
+      "timestamp": "27 Nov 2026 08:42 WIB",
+      "user": "Ir. Ahmad Zulkarnain",
+      "role": "Kepala Divisi CSR",
+      "module": "Komite Seleksi",
+      "action": "Keputusan forum komite: Disetujui Komite",
+      "objectRef": "PROP-2026-109",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795916568863-728",
+      "timestamp": "27 Nov 2026 08:42 WIB",
+      "user": "Hendra Saputra",
+      "role": "Kabid Implementasi CSR",
+      "module": "Seleksi Proposal",
+      "action": "Input skoring rubrik terbobot (Skor: 85.0)",
+      "objectRef": "PROP-2026-109",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795916502663-752",
+      "timestamp": "27 Nov 2026 08:41 WIB",
+      "user": "Masyarakat / Mitra Eksternal",
+      "role": "Pemohon Portal",
+      "module": "Seleksi Proposal",
+      "action": "Intake proposal baru via Portal Web/Mobile & registrasi SBR (Unik (Bersih))",
+      "objectRef": "PROP-2026-109",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795916392382-505",
+      "timestamp": "27 Nov 2026 08:39 WIB",
+      "user": "Hendra Saputra",
+      "role": "Kabid Implementasi CSR",
+      "module": "Implementasi & Aset",
+      "action": "Penutupan LPJ, BAST e-Sign (BAST/CSR/2026/001) & registrasi Aset",
+      "objectRef": "SPK/CSR/2026/001",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795916324355-440",
+      "timestamp": "27 Nov 2026 08:38 WIB",
+      "user": "Ir. Ahmad Zulkarnain",
+      "role": "Kepala Divisi CSR",
+      "module": "Implementasi PPM",
+      "action": "Turunkan RKAP menjadi Proyek SPK (SPK/CSR/2026/002)",
+      "objectRef": "RKA-2026-007",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795915902839-314",
+      "timestamp": "27 Nov 2026 08:31 WIB",
+      "user": "Direktur Operasional & SDM",
+      "role": "Direksi",
+      "module": "Perencanaan & RKAP",
+      "action": "Persetujuan berjenjang (e-Sign) -> Disetujui Direksi",
+      "objectRef": "RKA-2026-007",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795915891189-568",
+      "timestamp": "27 Nov 2026 08:31 WIB",
+      "user": "Ir. Ahmad Zulkarnain",
+      "role": "Kepala Divisi CSR",
+      "module": "Perencanaan & RKAP",
+      "action": "Persetujuan berjenjang (e-Sign) -> Review Kadiv",
+      "objectRef": "RKA-2026-007",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795915880251-333",
+      "timestamp": "27 Nov 2026 08:31 WIB",
+      "user": "Rini Kusumawati",
+      "role": "Kabid Perencanaan CSR",
+      "module": "Perencanaan & RKAP",
+      "action": "Persetujuan berjenjang (e-Sign) -> Review Kabid",
+      "objectRef": "RKA-2026-007",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795915878676-617",
+      "timestamp": "27 Nov 2026 08:31 WIB",
+      "user": "Rini Kusumawati",
+      "role": "Kabid Perencanaan CSR",
+      "module": "Perencanaan & RKAP",
+      "action": "Persetujuan berjenjang (e-Sign) -> Review Kabid",
+      "objectRef": "RKA-2026-006",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795915866231-372",
+      "timestamp": "27 Nov 2026 08:31 WIB",
+      "user": "Rini Kusumawati",
+      "role": "Kabid Perencanaan CSR",
+      "module": "Perencanaan & RKAP",
+      "action": "Tambah/Impor 2 program RKAP (template_rkap_kak_timah.xlsx)",
+      "objectRef": "RKA-2026-006",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795915758698-132",
+      "timestamp": "27 Nov 2026 08:29 WIB",
+      "user": "Dedi Kurniawan",
+      "role": "Koordinator Tim Monev",
+      "module": "Monitoring & Evaluasi",
+      "action": "Update status tindak lanjut -> Selesai Verifikasi",
+      "objectRef": "GRV-2026-001",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795915757231-12",
+      "timestamp": "27 Nov 2026 08:29 WIB",
+      "user": "Dedi Kurniawan",
+      "role": "Koordinator Tim Monev",
+      "module": "Monitoring & Evaluasi",
+      "action": "Update status tindak lanjut -> Dalam Perbaikan",
+      "objectRef": "GRV-2026-001",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795915734015-987",
+      "timestamp": "27 Nov 2026 08:28 WIB",
+      "user": "Masyarakat / Mitra Eksternal",
+      "role": "Pemohon Portal",
+      "module": "Monitoring & Evaluasi",
+      "action": "Pencatatan tiket baru (Grievance Masyarakat)",
+      "objectRef": "GRV-2026-001",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795915672334-133",
+      "timestamp": "27 Nov 2026 08:27 WIB",
+      "user": "Hendra Saputra",
+      "role": "Kabid Implementasi CSR",
+      "module": "Implementasi PPM",
+      "action": "Verifikasi output lapangan & pencairan SAP (75%)",
+      "objectRef": "SPK/CSR/2026/001",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795915653082-566",
+      "timestamp": "27 Nov 2026 08:27 WIB",
+      "user": "Hendra Saputra",
+      "role": "Kabid Implementasi CSR",
+      "module": "Implementasi PPM",
+      "action": "Verifikasi output lapangan & pencairan SAP (45%)",
+      "objectRef": "SPK/CSR/2026/001",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795915556885-792",
+      "timestamp": "27 Nov 2026 08:25 WIB",
+      "user": "Direktur Operasional & SDM",
+      "role": "Direksi",
+      "module": "Persetujuan Proposal",
+      "action": "Persetujuan e-Sign (Direksi / Komite) & otomatis masuk Implementasi",
+      "objectRef": "PROP-2026-108",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795915451649-55",
+      "timestamp": "27 Nov 2026 08:24 WIB",
+      "user": "Ir. Ahmad Zulkarnain",
+      "role": "Kepala Divisi CSR",
+      "module": "Komite Seleksi",
+      "action": "Keputusan forum komite: Disetujui Komite",
+      "objectRef": "PROP-2026-108",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795915378968-317",
+      "timestamp": "27 Nov 2026 08:22 WIB",
+      "user": "Hendra Saputra",
+      "role": "Kabid Implementasi CSR",
+      "module": "Seleksi Proposal",
+      "action": "Input skoring rubrik terbobot (Skor: 85.0)",
+      "objectRef": "PROP-2026-108",
+      "ipAddress": "10.20.14.88"
+    },
+    {
+      "id": "log-1795915308699-749",
+      "timestamp": "27 Nov 2026 08:21 WIB",
+      "user": "Masyarakat / Mitra Eksternal",
+      "role": "Pemohon Portal",
+      "module": "Seleksi Proposal",
+      "action": "Intake proposal baru via Portal Web/Mobile & registrasi SBR (Unik (Bersih))",
+      "objectRef": "PROP-2026-108",
+      "ipAddress": "10.20.14.88"
+    }
+  ]
 }

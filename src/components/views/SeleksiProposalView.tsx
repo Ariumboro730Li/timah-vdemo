@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ProposalItem } from '../../types';
+import { ProposalDocument, ProposalItem } from '../../types';
 import {
   Search,
   Sliders,
@@ -12,6 +12,8 @@ import {
   MapPin,
   ExternalLink,
   FileCheck2,
+  FileText,
+  Download,
   Clock,
   ShieldCheck,
   XCircle,
@@ -20,6 +22,7 @@ import {
 import { Modal } from '../common/Modal';
 import { ImportDataModal } from '../common/ImportDataModal';
 import { PaginationBar } from '../common/PaginationBar';
+import { PdfViewerModal, formatPdfFileSize, buildPdfDownloadUrl } from '../common/PdfViewerModal';
 import { useAppState } from '../../context/AppStateContext';
 import { getRolePolicy, canRoleApproveByAuthority, maskNik } from '../../utils/rbac';
 
@@ -58,6 +61,7 @@ export const SeleksiProposalView: React.FC = () => {
   const [detailProposalId, setDetailProposalId] = useState<string | null>(null);
   const [isScoringOpen, setIsScoringOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [pdfPreview, setPdfPreview] = useState<{ doc: ProposalDocument; subtitle?: string } | null>(null);
 
   const [reviewerName, setReviewerName] = useState('Hendra Saputra (Reviewer BI)');
   const [reviewNotes, setReviewNotes] = useState('Kelayakan administratif dan dampak sosial sesuai target Ring operasi.');
@@ -349,6 +353,22 @@ export const SeleksiProposalView: React.FC = () => {
                       <div className="text-slate-600">
                         {item.programType} &bull; {item.category} ({item.ring})
                       </div>
+                      {item.proposalDocument && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPdfPreview({
+                              doc: item.proposalDocument!,
+                              subtitle: `${item.ticketNo} • ${item.applicant}`
+                            })
+                          }
+                          className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 font-semibold"
+                          title={`Lihat file PDF: ${item.proposalDocument.fileName}`}
+                        >
+                          <FileText className="w-4 h-4 flex-shrink-0" />
+                          <span className="truncate max-w-[220px]">Lihat PDF: {item.proposalDocument.fileName}</span>
+                        </button>
+                      )}
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-semibold text-slate-900">Rp {item.requestedAmount.toLocaleString('id-ID')}</div>
@@ -740,6 +760,62 @@ export const SeleksiProposalView: React.FC = () => {
                     </li>
                   ))}
                 </ul>
+
+                {/* Uploaded Proposal PDF Box */}
+                <div className="pt-2 border-t border-slate-200">
+                  <div className="font-bold text-slate-900 mb-2">File Proposal Terunggah (PDF):</div>
+                  {detailProposal.proposalDocument ? (
+                    <div className="p-3 rounded-lg bg-rose-50/70 border border-rose-200 space-y-2.5">
+                      <div className="flex items-start gap-2.5">
+                        <FileText className="w-5 h-5 text-rose-700 flex-shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <div className="font-bold text-slate-900 break-all">
+                            {detailProposal.proposalDocument.fileName}
+                          </div>
+                          <div className="text-slate-600">
+                            Ukuran: {formatPdfFileSize(detailProposal.proposalDocument.sizeBytes)}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPdfPreview({
+                              doc: detailProposal.proposalDocument!,
+                              subtitle: `${detailProposal.ticketNo} • ${detailProposal.applicant}`
+                            })
+                          }
+                          className="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold inline-flex items-center gap-1.5"
+                        >
+                          <Eye className="w-4 h-4" />
+                          <span>Lihat PDF</span>
+                        </button>
+                        <a
+                          href={detailProposal.proposalDocument.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-semibold inline-flex items-center gap-1.5"
+                        >
+                          <ExternalLink className="w-4 h-4" />
+                          <span>Tab Baru</span>
+                        </a>
+                        <a
+                          href={buildPdfDownloadUrl(detailProposal.proposalDocument)}
+                          download={detailProposal.proposalDocument.fileName}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold inline-flex items-center gap-1.5"
+                        >
+                          <Download className="w-4 h-4" />
+                          <span>Unduh</span>
+                        </a>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-slate-500">
+                      Belum ada dokumen PDF terlampir (data impor/historis).
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* SBR History & AI/NLP Screening */}
@@ -898,6 +974,21 @@ export const SeleksiProposalView: React.FC = () => {
                 <div className="text-sky-800">
                   Nilai Usulan: Rp {selectedProposal.requestedAmount.toLocaleString('id-ID')} &bull; SBR: {selectedProposal.sbrStatus}
                 </div>
+                {selectedProposal.proposalDocument && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPdfPreview({
+                        doc: selectedProposal.proposalDocument!,
+                        subtitle: `${selectedProposal.ticketNo} • ${selectedProposal.applicant}`
+                      })
+                    }
+                    className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white hover:bg-rose-50 border border-rose-200 text-rose-800 font-semibold"
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span>Buka Proposal PDF ({selectedProposal.proposalDocument.fileName})</span>
+                  </button>
+                )}
               </div>
               <div className="text-right">
                 <span className="text-slate-500 uppercase font-semibold block">Skor Penilai Ini:</span>
@@ -984,6 +1075,12 @@ export const SeleksiProposalView: React.FC = () => {
         isOpen={isImportOpen}
         onClose={() => setIsImportOpen(false)}
         defaultType="proposal"
+      />
+
+      <PdfViewerModal
+        document={pdfPreview?.doc || null}
+        subtitle={pdfPreview?.subtitle}
+        onClose={() => setPdfPreview(null)}
       />
     </div>
   );

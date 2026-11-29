@@ -815,7 +815,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         fraudFlags: [],
         approverLevel: getApproverByAmount(prop.requestedAmount),
         disbursementStatus: 'Menunggu Persetujuan',
-        dateSubmitted: '27 Nov 2026'
+        dateSubmitted: '27 Nov 2026',
+        proposalDocument: prop.proposalDocument
       };
       return {
         refCode: ticketNo,
@@ -867,6 +868,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       lpjStatus: 'Belum',
       bastSigned: false,
       exitStrategy: 'Pendampingan kelompok selama 12 bulan menuju kemandirian operasional',
+      proposalDocument: prop.proposalDocument,
       milestones: [
         { id: 'm1', name: 'Penerbitan SPK & Verifikasi Rekening', targetDate: '10 Des 2026', weightPercent: 30, status: 'Selesai' },
         { id: 'm2', name: 'Realisasi Fisik & Pendampingan Lapangan', targetDate: '20 Jan 2027', weightPercent: 50, status: 'Berjalan' },

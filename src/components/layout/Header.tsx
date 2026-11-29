@@ -224,8 +224,30 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         )}
         <h1 className="text-base font-bold text-slate-800 tracking-tight">{title}</h1>
+      </div>
 
-        {/* Focused Journey & Role Switcher */}
+      <div className="flex flex-wrap items-center justify-end gap-2.5 ml-auto">
+        {policy.canViewSnapshotPill && (
+          <button
+            onClick={onOpenSnapshotView}
+            className={`hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm font-semibold transition-all hover:opacity-90 ${statusStyle}`}
+            title={`Terakhir diperbarui: ${snapshotMeta.lastOperation}`}
+          >
+            <Database className="w-4 h-4" />
+          </button>
+        )}
+
+        {policy.canUseQuickSbr && (
+          <button
+            onClick={onOpenSbrSearch}
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 shadow-xs transition-all"
+          >
+            <Search className="w-4 h-4 text-slate-400" />
+            <span>Validasi NIK / SBR</span>
+          </button>
+        )}
+
+        {/* Focused Journey & Role Switcher (Right-aligned) */}
         <div className="relative" ref={dropdownRef}>
           <button
             type="button"
@@ -261,7 +283,7 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           {isRoleMenuOpen && (
-            <div className="absolute left-0 mt-2 w-[min(94vw,720px)] bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden z-50">
+            <div className="absolute right-0 mt-2 w-[min(94vw,720px)] bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden z-50">
               {/* Popover Header — ONLY the 3 Focused Journeys */}
               <div className="px-5 py-4 bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 text-white space-y-3">
                 <div>
@@ -419,28 +441,6 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           )}
         </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2.5">
-        {policy.canViewSnapshotPill && (
-          <button
-            onClick={onOpenSnapshotView}
-            className={`hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm font-semibold transition-all hover:opacity-90 ${statusStyle}`}
-            title={`Terakhir diperbarui: ${snapshotMeta.lastOperation}`}
-          >
-            <Database className="w-4 h-4" />
-          </button>
-        )}
-
-        {policy.canUseQuickSbr && (
-          <button
-            onClick={onOpenSbrSearch}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 shadow-xs transition-all"
-          >
-            <Search className="w-4 h-4 text-slate-400" />
-            <span>Validasi NIK / SBR</span>
-          </button>
-        )}
       </div>
     </header>
   );

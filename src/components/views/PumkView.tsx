@@ -42,7 +42,8 @@ export const PumkView: React.FC = () => {
     advancePumkApplication,
     payPumkInstallment,
     assignPumkCollection,
-    restructurePumkLoan
+    restructurePumkLoan,
+    showToast
   } = useAppState();
   const policy = getRolePolicy(userRole);
 
@@ -77,7 +78,9 @@ export const PumkView: React.FC = () => {
   const [reqPlafon, setReqPlafon] = useState(40000000);
   const [tenor, setTenor] = useState(24);
   const [fiveC, setFiveC] = useState({ character: 85, capacity: 80, capital: 75, condition: 82, collateral: 78 });
+  const [appFormError, setAppFormError] = useState('');
 
+  const cleanAppNik = appNik.replace(/\D/g, '');
   const computedCreditScore = Number(
     (fiveC.character * 0.25 + fiveC.capacity * 0.25 + fiveC.capital * 0.20 + fiveC.condition * 0.15 + fiveC.collateral * 0.15).toFixed(1)
   );
@@ -90,11 +93,29 @@ export const PumkView: React.FC = () => {
 
   const handleSubmitApp = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!appName.trim() || !bizName.trim() || appNik.replace(/\D/g, '').length !== 16) return;
+    if (!appName.trim() || !bizName.trim()) {
+      const msg = 'Nama Pemilik Usaha dan Nama Usaha / UMK wajib diisi.';
+      setAppFormError(msg);
+      showToast(msg, 'warning');
+      return;
+    }
+    if (cleanAppNik.length !== 16) {
+      const msg = `NIK Pemilik harus tepat 16 digit angka (saat ini baru ${cleanAppNik.length}/16 digit).`;
+      setAppFormError(msg);
+      showToast(msg, 'warning');
+      return;
+    }
+    if (Number(reqPlafon) <= 0 || Number(tenor) <= 0) {
+      const msg = 'Plafon diajukan dan tenor bulan harus lebih dari 0.';
+      setAppFormError(msg);
+      showToast(msg, 'warning');
+      return;
+    }
+    setAppFormError('');
     submitPumkApplication({
       applicantName: appName.trim(),
       businessName: bizName.trim(),
-      nik: appNik.replace(/\D/g, ''),
+      nik: cleanAppNik,
       nibOrAhu: appNib,
       businessType: bizType,
       location: appLoc,
@@ -109,6 +130,7 @@ export const PumkView: React.FC = () => {
     setAppName('');
     setBizName('');
     setAppNik('');
+    setAppFormError('');
     setIsAddAppOpen(false);
     setActiveTab('onboarding');
   };
@@ -1116,7 +1138,10 @@ export const PumkView: React.FC = () => {
       {/* Modal: Input Pengajuan PUMK + Analisis 5C */}
       <Modal
         isOpen={isAddAppOpen}
-        onClose={() => setIsAddAppOpen(false)}
+        onClose={() => {
+          setIsAddAppOpen(false);
+          setAppFormError('');
+        }}
         title="Onboarding Pengajuan PUMK & Simulasi Credit Scoring 5C"
         maxWidth="max-w-3xl"
       >
@@ -1124,15 +1149,64 @@ export const PumkView: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="font-semibold text-slate-700 block mb-1">Nama Pemilik Usaha *</label>
-              <input type="text" required value={appName} onChange={(e) => setAppName(e.target.value)} placeholder="Contoh: Dewi Kartika" className="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+              <input
+                type="text"
+                required
+                value={appName}
+                onChange={(e) => {
+                  setAppName(e.target.value);
+                  if (appFormError) setAppFormError('');
+                }}
+                placeholder="Contoh: Dewi Kartika"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg"
+              />
             </div>
             <div>
               <label className="font-semibold text-slate-700 block mb-1">Nama Usaha / UMK *</label>
-              <input type="text" required value={bizName} onChange={(e) => setBizName(e.target.value)} placeholder="Contoh: Keripik Ikan Tenggiri Berkah" className="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+              <input
+                type="text"
+                required
+                value={bizName}
+                onChange={(e) => {
+                  setBizName(e.target.value);
+                  if (appFormError) setAppFormError('');
+                }}
+                placeholder="Contoh: Keripik Ikan Tenggiri Berkah"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg"
+              />
             </div>
             <div>
-              <label className="font-semibold text-slate-700 block mb-1">NIK Pemilik (16 Digit) *</label>
-              <input type="text" required maxLength={16} value={appNik} onChange={(e) => setAppNik(e.target.value)} placeholder="1905014208850001" className="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono" />
+              <div className="flex items-center justify-between mb-1">
+                <label className="font-semibold text-slate-700">NIK Pemilik (16 Digit) *</label>
+                <span
+                  className={`font-mono font-semibold ${
+                    cleanAppNik.length === 16
+                      ? 'text-emerald-700'
+                      : cleanAppNik.length > 0
+                      ? 'text-amber-700'
+                      : 'text-slate-500'
+                  }`}
+                >
+                  {cleanAppNik.length}/16 digit
+                </span>
+              </div>
+              <input
+                type="text"
+                inputMode="numeric"
+                required
+                maxLength={16}
+                value={appNik}
+                onChange={(e) => {
+                  setAppNik(e.target.value.replace(/\D/g, '').slice(0, 16));
+                  if (appFormError) setAppFormError('');
+                }}
+                placeholder="1905014208850001"
+                className={`w-full px-3 py-2 border rounded-lg font-mono ${
+                  appFormError && cleanAppNik.length !== 16
+                    ? 'border-rose-400 bg-rose-50/40'
+                    : 'border-slate-200'
+                }`}
+              />
             </div>
             <div>
               <label className="font-semibold text-slate-700 block mb-1">NIB / Legalitas Usaha (OSS)</label>
@@ -1140,12 +1214,12 @@ export const PumkView: React.FC = () => {
             </div>
             <div>
               <label className="font-semibold text-slate-700 block mb-1">Plafon Diajukan (Rp)</label>
-              <input type="number" required value={reqPlafon} onChange={(e) => setReqPlafon(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+              <input type="number" min={1} required value={reqPlafon} onChange={(e) => setReqPlafon(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-200 rounded-lg" />
             </div>
             <div>
               <label className="font-semibold text-slate-700 block mb-1">Tenor (Bulan) & Lokasi</label>
               <div className="grid grid-cols-2 gap-2">
-                <input type="number" value={tenor} onChange={(e) => setTenor(Number(e.target.value))} className="px-3 py-2 border border-slate-200 rounded-lg" />
+                <input type="number" min={1} value={tenor} onChange={(e) => setTenor(Number(e.target.value))} className="px-3 py-2 border border-slate-200 rounded-lg" />
                 <input type="text" value={appLoc} onChange={(e) => setAppLoc(e.target.value)} className="px-3 py-2 border border-slate-200 rounded-lg" />
               </div>
             </div>
@@ -1178,8 +1252,23 @@ export const PumkView: React.FC = () => {
             </div>
           </div>
 
+          {appFormError && (
+            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold">
+              {appFormError}
+            </div>
+          )}
+
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setIsAddAppOpen(false)} className="px-4 py-2 rounded-lg border border-slate-200 font-semibold">Batal</button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsAddAppOpen(false);
+                setAppFormError('');
+              }}
+              className="px-4 py-2 rounded-lg border border-slate-200 font-semibold"
+            >
+              Batal
+            </button>
             <button type="submit" className="px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold">Simpan Pengajuan PUMK</button>
           </div>
         </form>

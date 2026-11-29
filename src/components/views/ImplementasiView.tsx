@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CharityItem } from '../../types';
+import { CharityItem, ProposalDocument } from '../../types';
 import {
   Plus,
   Camera,
@@ -13,10 +13,13 @@ import {
   Eye,
   Lock,
   Search,
-  X
+  X,
+  FileText,
+  Download
 } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { PaginationBar } from '../common/PaginationBar';
+import { PdfViewerModal, formatPdfFileSize, buildPdfDownloadUrl } from '../common/PdfViewerModal';
 import { useAppState } from '../../context/AppStateContext';
 import { getRolePolicy, getCharityActionPermission, maskNik, maskAccountNo } from '../../utils/rbac';
 
@@ -24,12 +27,14 @@ export const ImplementasiView: React.FC = () => {
   const {
     userRole,
     activeJourney,
+    proposals,
     projects,
     charities,
     advanceProjectProgress,
     completeProjectBast,
     addCharityItem,
-    advanceCharityStatus
+    advanceCharityStatus,
+    showToast
   } = useAppState();
   const policy = getRolePolicy(userRole);
   const isRkapJourney = activeJourney === 'rkap';
@@ -53,9 +58,27 @@ export const ImplementasiView: React.FC = () => {
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [selectedCharityId, setSelectedCharityId] = useState<string | null>(null);
   const [isAddCharityOpen, setIsAddCharityOpen] = useState(false);
+  const [pdfPreview, setPdfPreview] = useState<{ doc: ProposalDocument; subtitle?: string } | null>(null);
 
   const selectedProject = selectedProjectId ? projects.find((p) => p.id === selectedProjectId) || null : null;
   const selectedCharity = selectedCharityId ? charities.find((c) => c.id === selectedCharityId) || null : null;
+
+  const selectedProjectDoc: ProposalDocument | undefined =
+    selectedProject?.proposalDocument ||
+    (selectedProject?.sourceProposalTicket
+      ? proposals.find((p) => p.ticketNo === selectedProject.sourceProposalTicket)?.proposalDocument
+      : undefined);
+
+  const selectedCharityDoc: ProposalDocument | undefined =
+    selectedCharity?.proposalDocument ||
+    (selectedCharity
+      ? proposals.find(
+          (p) =>
+            p.nik === selectedCharity.nik &&
+            p.applicant.toLowerCase() === selectedCharity.applicant.toLowerCase() &&
+            p.proposalDocument
+        )?.proposalDocument
+      : undefined);
 
   // Charity form state
   const [chApplicant, setChApplicant] = useState('');
@@ -66,6 +89,9 @@ export const ImplementasiView: React.FC = () => {
   const [chAmount, setChAmount] = useState(15000000);
   const [chLocation, setChLocation] = useState('Muntok, Bangka Barat');
   const [chCoi, setChCoi] = useState(true);
+  const [chFormError, setChFormError] = useState('');
+
+  const cleanChNik = chNik.replace(/\D/g, '');
 
   const subLimits: Record<CharityItem['category'], number> = {
     Bencana: 500000000,
@@ -77,10 +103,22 @@ export const ImplementasiView: React.FC = () => {
 
   const handleCreateCharity = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!chApplicant.trim() || chNik.replace(/\D/g, '').length !== 16) return;
+    if (!chApplicant.trim()) {
+      const msg = 'Nama Penerima / Lembaga wajib diisi.';
+      setChFormError(msg);
+      showToast(msg, 'warning');
+      return;
+    }
+    if (cleanChNik.length !== 16) {
+      const msg = `NIK Penanggung Jawab harus tepat 16 digit angka (saat ini baru ${cleanChNik.length}/16 digit).`;
+      setChFormError(msg);
+      showToast(msg, 'warning');
+      return;
+    }
+    setChFormError('');
     addCharityItem({
       applicant: chApplicant.trim(),
-      nik: chNik.replace(/\D/g, ''),
+      nik: cleanChNik,
       accountNo: chAccount.trim() || 'Rekening Terverifikasi (H2H)',
       category: chCategory,
       isFastTrack: chFastTrack,
@@ -92,6 +130,7 @@ export const ImplementasiView: React.FC = () => {
     setChApplicant('');
     setChNik('');
     setChAccount('');
+    setChFormError('');
     setIsAddCharityOpen(false);
   };
 
@@ -873,7 +912,7 @@ export const ImplementasiView: React.FC = () => {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl">
               <div className="sm:col-span-2">
                 <span className="text-slate-500 font-semibold block">Nama Kegiatan & Sumber:</span>
                 <div className="text-base font-bold text-slate-900">{selectedProject.title}</div>
@@ -922,6 +961,45 @@ export const ImplementasiView: React.FC = () => {
                 </div>
               </div>
             </div>
+
+            {selectedProjectDoc && (
+              <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <FileText className="w-5 h-5 text-rose-700 flex-shrink-0" />
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-900 truncate">
+                      Dokumen Proposal PDF: {selectedProjectDoc.fileName}
+                    </div>
+                    <div className="text-slate-600">
+                      Ukuran: {formatPdfFileSize(selectedProjectDoc.sizeBytes)}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPdfPreview({
+                        doc: selectedProjectDoc,
+                        subtitle: `${selectedProject.spkNo} • ${selectedProject.partner}`
+                      })
+                    }
+                    className="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Eye className="w-4 h-4" />
+                    <span>Lihat PDF</span>
+                  </button>
+                  <a
+                    href={buildPdfDownloadUrl(selectedProjectDoc)}
+                    download={selectedProjectDoc.fileName}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Unduh</span>
+                  </a>
+                </div>
+              </div>
+            )}
 
             <div>
               <div className="font-bold text-slate-800 mb-2">Jadwal & Milestone Pelaksanaan:</div>
@@ -1021,7 +1099,46 @@ export const ImplementasiView: React.FC = () => {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+            {selectedCharityDoc && (
+              <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <FileText className="w-5 h-5 text-rose-700 flex-shrink-0" />
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-900 truncate">
+                      Dokumen Proposal PDF: {selectedCharityDoc.fileName}
+                    </div>
+                    <div className="text-slate-600">
+                      Ukuran: {formatPdfFileSize(selectedCharityDoc.sizeBytes)}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPdfPreview({
+                        doc: selectedCharityDoc,
+                        subtitle: `${selectedCharity.ticketNo} • ${selectedCharity.applicant}`
+                      })
+                    }
+                    className="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Eye className="w-4 h-4" />
+                    <span>Lihat PDF</span>
+                  </button>
+                  <a
+                    href={buildPdfDownloadUrl(selectedCharityDoc)}
+                    download={selectedCharityDoc.fileName}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Unduh</span>
+                  </a>
+                </div>
+              </div>
+            )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl">
               <div>
                 <span className="text-slate-500 font-semibold block">Nama Penerima / Lembaga:</span>
                 <div className="text-base font-bold text-slate-900">{selectedCharity.applicant}</div>
@@ -1094,7 +1211,10 @@ export const ImplementasiView: React.FC = () => {
       {/* Modal: Input Bantuan Charity / Darurat */}
       <Modal
         isOpen={isAddCharityOpen}
-        onClose={() => setIsAddCharityOpen(false)}
+        onClose={() => {
+          setIsAddCharityOpen(false);
+          setChFormError('');
+        }}
         title="Registrasi Bantuan TJSL / Charity & Jalur Darurat"
       >
         <form onSubmit={handleCreateCharity} className="space-y-4">
@@ -1105,21 +1225,45 @@ export const ImplementasiView: React.FC = () => {
                 type="text"
                 required
                 value={chApplicant}
-                onChange={(e) => setChApplicant(e.target.value)}
+                onChange={(e) => {
+                  setChApplicant(e.target.value);
+                  if (chFormError) setChFormError('');
+                }}
                 placeholder="Contoh: Posko Tanggap Darurat Desa Batu Betumpang"
                 className="w-full px-3 py-2 border border-slate-200 rounded-lg"
               />
             </div>
             <div>
-              <label className="font-semibold text-slate-700 block mb-1">NIK Penanggung Jawab (16 Digit) *</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="font-semibold text-slate-700">NIK Penanggung Jawab (16 Digit) *</label>
+                <span
+                  className={`font-mono font-semibold ${
+                    cleanChNik.length === 16
+                      ? 'text-emerald-700'
+                      : cleanChNik.length > 0
+                      ? 'text-amber-700'
+                      : 'text-slate-500'
+                  }`}
+                >
+                  {cleanChNik.length}/16 digit
+                </span>
+              </div>
               <input
                 type="text"
+                inputMode="numeric"
                 required
                 maxLength={16}
                 value={chNik}
-                onChange={(e) => setChNik(e.target.value)}
+                onChange={(e) => {
+                  setChNik(e.target.value.replace(/\D/g, '').slice(0, 16));
+                  if (chFormError) setChFormError('');
+                }}
                 placeholder="1903011509850001"
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono"
+                className={`w-full px-3 py-2 border rounded-lg font-mono ${
+                  chFormError && cleanChNik.length !== 16
+                    ? 'border-rose-400 bg-rose-50/40'
+                    : 'border-slate-200'
+                }`}
               />
             </div>
             <div>
@@ -1178,8 +1322,21 @@ export const ImplementasiView: React.FC = () => {
             </label>
           </div>
 
+          {chFormError && (
+            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold">
+              {chFormError}
+            </div>
+          )}
+
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setIsAddCharityOpen(false)} className="px-4 py-2 rounded-lg border border-slate-200 font-semibold">
+            <button
+              type="button"
+              onClick={() => {
+                setIsAddCharityOpen(false);
+                setChFormError('');
+              }}
+              className="px-4 py-2 rounded-lg border border-slate-200 font-semibold"
+            >
               Batal
             </button>
             <button type="submit" className="px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-semibold">
@@ -1188,6 +1345,12 @@ export const ImplementasiView: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      <PdfViewerModal
+        document={pdfPreview?.doc || null}
+        subtitle={pdfPreview?.subtitle}
+        onClose={() => setPdfPreview(null)}
+      />
     </div>
   );
 };
