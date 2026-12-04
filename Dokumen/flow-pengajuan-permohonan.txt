@@ -1,0 +1,25 @@
+Alur pengajuan dan seleksi proposal PPM
+1. Pemohon
+   
+   Mengajukan proposal melalui Portal Pemohon.
+2. Bidang Implementasi (BI) / Bidang Koperasi (BK)
+   
+   Memeriksa kelengkapan administrasi, identitas, dan duplikasi proposal.
+3. Reviewer BI/BK
+   
+   Melakukan penilaian dan scoring proposal.
+4. Kabid / Kepala Divisi
+   
+   Melakukan review hasil penilaian dan rekomendasi.
+5. Petugas Lapangan / Staf / PIC
+   
+   Melakukan survei lapangan dan membuat Berita Acara Survei (BA Survey).
+6. Komite Seleksi/Pendanaan
+   
+   Membahas dan mengambil keputusan seleksi.
+7. Kepala Divisi / Direksi
+   
+   Memberikan persetujuan sesuai matriks kewenangan.
+8. Bidang Implementasi
+   
+   Memproses perjanjian, dokumentasi, dan pencairan.

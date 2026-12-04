@@ -1,0 +1,9 @@
+7 workflow utama:
+
+1. RKAP / Perencanaan : Membuat rencana program CSR dan anggaran.
+2. Proposal / PPM : Masyarakat mengajukan bantuan, diverifikasi, dinilai, dan disetujui.
+3. Charity : Pengajuan bantuan sosial sampai pencairan.
+4. Flagship : Pengelolaan program unggulan multi-tahun.
+5. PUMK : Pengajuan pendanaan UMKM, analisis 5C, persetujuan, pencairan, dan angsuran.
+6. Monitoring & Evaluasi : Petugas melakukan survei, mengunggah bukti, dan mengevaluasi program.
+7. End-to-End : Memperlihatkan hubungan seluruh proses dari perencanaan sampai pelaporan dampak.

@@ -1,0 +1,18 @@
+C. PWA / Android
+Aplikasi khusus petugas lapangan.
+
+Fitur:
+- Login petugas.
+- Daftar tugas survei.
+- Detail penerima bantuan.
+- Formulir survei lapangan.
+- Checklist verifikasi.
+- Pengambilan foto.
+- Geotag lokasi.
+- Timestamp dokumentasi.
+- Tanda tangan digital.
+- Monitoring progres kegiatan.
+- Pengisian laporan kunjungan.
+- Offline mode dan sinkronisasi data.
+PWA akan memungkinkan aplikasi dipasang melalui browser Android. 
+\Untuk kebutuhan prototype, ini bisa menjadi pendekatan awal yang efisien.

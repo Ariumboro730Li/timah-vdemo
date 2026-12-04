@@ -1,0 +1,205 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-03T02:00:00.000Z",
+  "ppm": [
+    {
+      "id": "ppm-01",
+      "spkNo": "SPK-PPM-2026-014",
+      "namaKegiatan": "Pembangunan Dermaga Apung & Cold Storage Nelayan",
+      "lokasi": "Muntok, Bangka Barat",
+      "mitraPelaksana": "Koperasi Nelayan Maju Bersama",
+      "anggaran": 850000000,
+      "realisasi": 680000000,
+      "progresPersen": 80,
+      "status": "Pelaksanaan Lapangan",
+      "rag": "Hijau"
+    },
+    {
+      "id": "ppm-02",
+      "spkNo": "SPK-PPM-2026-019",
+      "namaKegiatan": "Rumah Pengering Lada Putih Higienis Kelompok Tani",
+      "lokasi": "Toboali, Bangka Selatan",
+      "mitraPelaksana": "Gapoktan Harapan Mulia",
+      "anggaran": 320000000,
+      "realisasi": 192000000,
+      "progresPersen": 60,
+      "status": "Verifikasi Output Termin 2",
+      "rag": "Kuning"
+    },
+    {
+      "id": "ppm-03",
+      "spkNo": "SPK-PPM-2026-008",
+      "namaKegiatan": "Sarana Air Bersih Pesisir Desa Tanjung Gunung",
+      "lokasi": "Pangkalan Baru, Bangka Tengah",
+      "mitraPelaksana": "BUMDes Tirta Pesisir",
+      "anggaran": 275000000,
+      "realisasi": 275000000,
+      "progresPersen": 100,
+      "status": "Selesai & BAST",
+      "rag": "Hijau"
+    }
+  ],
+  "charity": [
+    {
+      "id": "chr-01",
+      "tiket": "CHR-2026-041",
+      "pemohon": "Posko Tanggap Darurat Banjir Gantung",
+      "kategori": "Bencana",
+      "jalur": "Fast-Track (12 Jam)",
+      "nominal": 45000000,
+      "batasKategori": "Max Rp 500 Jt",
+      "fraudFlag": "Aman · Lolos Deduplikasi",
+      "status": "Siap Cair"
+    },
+    {
+      "id": "chr-02",
+      "tiket": "CHR-2026-044",
+      "pemohon": "Masjid Al-Muhajirin Desa Batu Belubang",
+      "kategori": "Keagamaan",
+      "jalur": "Reguler",
+      "nominal": 85000000,
+      "batasKategori": "Max Rp 300 Jt",
+      "fraudFlag": "Aman · COID Terpenuhi",
+      "status": "Persetujuan Kadiv"
+    },
+    {
+      "id": "chr-03",
+      "tiket": "CHR-2026-047",
+      "pemohon": "Klinik Pratama Pesisir Belinyu",
+      "kategori": "Kesehatan",
+      "jalur": "Reguler",
+      "nominal": 135000000,
+      "batasKategori": "Max Rp 300 Jt",
+      "fraudFlag": "Perlu Cek Ulang · Alamat mirip CHR-2025-11",
+      "status": "Verifikasi Lapangan"
+    }
+  ],
+  "flagship": [
+    {
+      "id": "flg-01",
+      "kode": "FLG-2026-01",
+      "nama": "Kampung Nelayan Berdaya & Industri Olahan Ikan",
+      "tahunKe": "Tahun 2 dari 3",
+      "wilayah": "Bangka Barat & Bangka",
+      "penerimaManfaat": 420,
+      "skorKinerja": 88.5,
+      "sroi": "3,4x",
+      "tierGraduasi": "Mandiri",
+      "rag": "Hijau"
+    },
+    {
+      "id": "flg-02",
+      "kode": "FLG-2026-02",
+      "nama": "Pemali Boarding Program — Vokasi Putra Tambang",
+      "tahunKe": "Tahun 3 dari 3",
+      "wilayah": "Seluruh Wilayah Operasi",
+      "penerimaManfaat": 180,
+      "skorKinerja": 91.2,
+      "sroi": "4,1x",
+      "tierGraduasi": "Naik Kelas",
+      "rag": "Hijau"
+    },
+    {
+      "id": "flg-03",
+      "kode": "FLG-2026-03",
+      "nama": "Ekowisata Mangrove & Pemberdayaan Karang Taruna",
+      "tahunKe": "Tahun 1 dari 3",
+      "wilayah": "Belitung Timur",
+      "penerimaManfaat": 260,
+      "skorKinerja": 69.0,
+      "sroi": "2,1x",
+      "tierGraduasi": "Berkembang",
+      "rag": "Kuning"
+    }
+  ],
+  "scoringProposals": [
+    {
+      "id": "prp-01",
+      "tiket": "PROP-2026-101",
+      "pemohon": "Kelompok Nelayan Pesisir Belinyu",
+      "kategori": "Pemberdayaan Pertanian & Perikanan",
+      "wilayah": "Belinyu, Bangka (Ring 1)",
+      "nilaiRab": 95000000,
+      "skorTotal": 86,
+      "duplikasiNlp": "3% (Unik)",
+      "rekomendasi": "Prioritas",
+      "status": "Rapat Komite"
+    },
+    {
+      "id": "prp-02",
+      "tiket": "PROP-2026-104",
+      "pemohon": "SMK Maritim Harapan Pangkalpinang",
+      "kategori": "Pendidikan & Vokasi",
+      "wilayah": "Pangkalpinang (Ring 1)",
+      "nilaiRab": 145000000,
+      "skorTotal": 82,
+      "duplikasiNlp": "6% (Unik)",
+      "rekomendasi": "Prioritas",
+      "status": "Persetujuan Direksi"
+    },
+    {
+      "id": "prp-03",
+      "tiket": "PROP-2026-108",
+      "pemohon": "Komunitas Pemuda Pesisir Sungailiat",
+      "kategori": "Sarana Umum",
+      "wilayah": "Sungailiat, Bangka (Ring 1)",
+      "nilaiRab": 18500000,
+      "skorTotal": 71,
+      "duplikasiNlp": "11% (Unik)",
+      "rekomendasi": "Layak Bersyarat",
+      "status": "Penilaian Reviewer"
+    }
+  ],
+  "documents": [
+    {
+      "id": "doc-01",
+      "jenis": "Proposal",
+      "nomor": "PROP-2026-101",
+      "judul": "Proposal Pengadaan Mesin Perahu & Jaring Ramah Lingkungan",
+      "pihakTerkait": "Kelompok Nelayan Pesisir Belinyu",
+      "format": "PDF (2,4 MB)",
+      "tanggal": "21 Nov 2026",
+      "status": "Terverifikasi"
+    },
+    {
+      "id": "doc-02",
+      "jenis": "SPK",
+      "nomor": "SPK-PPM-2026-014",
+      "judul": "Surat Perintah Kerja Pembangunan Cold Storage Muntok",
+      "pihakTerkait": "Koperasi Nelayan Maju Bersama",
+      "format": "PDF e-Sign",
+      "tanggal": "04 Nov 2026",
+      "status": "Ditandatangani"
+    },
+    {
+      "id": "doc-03",
+      "jenis": "MoU",
+      "nomor": "MOU-CSR-2026-007",
+      "judul": "Nota Kesepahaman Program Vokasi SMK Lingkar Tambang",
+      "pihakTerkait": "Dinas Pendidikan Prov. Kep. Bangka Belitung",
+      "format": "PDF e-Sign",
+      "tanggal": "18 Okt 2026",
+      "status": "Berlaku (Multi-Tahun)"
+    },
+    {
+      "id": "doc-04",
+      "jenis": "BAST",
+      "nomor": "BAST-2026-009",
+      "judul": "Berita Acara Serah Terima Instalasi Air Bersih Tanjung Gunung",
+      "pihakTerkait": "BUMDes Tirta Pesisir · Aset: AST-2026-019",
+      "format": "PDF + Geotag",
+      "tanggal": "27 Nov 2026",
+      "status": "Selesai & Masuk Inventaris"
+    },
+    {
+      "id": "doc-05",
+      "jenis": "LPJ",
+      "nomor": "LPJ-2026-012",
+      "judul": "Laporan Pertanggungjawaban Termin 1 Rumah Lada Toboali",
+      "pihakTerkait": "Gapoktan Harapan Mulia",
+      "format": "PDF (4,1 MB)",
+      "tanggal": "28 Nov 2026",
+      "status": "Menunggu Verifikasi"
+    }
+  ]
+}

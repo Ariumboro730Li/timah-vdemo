@@ -1,0 +1,310 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-03T02:00:00.000Z",
+  "roadmap": [
+    {
+      "id": "rm-01",
+      "periode": "2025–2029",
+      "tema": "Transformasi Ekonomi Pesisir & Kemandirian Desa Lingkar Tambang",
+      "pilar": "Ekonomi",
+      "keselarasanRjpp": "Hilrisasi & Pengembangan Wilayah Operasi Berkelanjutan",
+      "sdgs": "SDG 8 · Pekerjaan Layak & Pertumbuhan Ekonomi",
+      "wilayahFokus": "Bangka, Bangka Barat, Belitung",
+      "status": "Aktif",
+      "progres": 68
+    },
+    {
+      "id": "rm-02",
+      "periode": "2025–2029",
+      "tema": "Vokasi Maritim, Beasiswa Teknik & Pusat Literasi Masyarakat",
+      "pilar": "Pendidikan",
+      "keselarasanRjpp": "Penguatan SDM Lokal Unggul Wilayah Tambang",
+      "sdgs": "SDG 4 · Pendidikan Berkualitas",
+      "wilayahFokus": "Pangkalpinang, Bangka Tengah, Karimun",
+      "status": "Aktif",
+      "progres": 74
+    },
+    {
+      "id": "rm-03",
+      "periode": "2025–2029",
+      "tema": "Rehabilitasi Mangrove Pesisir & Pengolahan Limbah Terpadu",
+      "pilar": "Lingkungan",
+      "keselarasanRjpp": "Dekarbonisasi & Pemulihan Ekosistem Pesisir",
+      "sdgs": "SDG 13 · Penanganan Perubahan Iklim",
+      "wilayahFokus": "Bangka Selatan, Belitung Timur",
+      "status": "Aktif",
+      "progres": 61
+    }
+  ],
+  "socialMapping": [
+    {
+      "id": "sm-01",
+      "wilayah": "Kec. Muntok, Kab. Bangka Barat",
+      "ring": "Ring 1",
+      "indeksKebutuhan": 88,
+      "sumberData": "BPS Podes 2025 + Survei Timah",
+      "isuPrioritas": "Penurunan hasil tangkap nelayan tradisional & akses rantai dingin",
+      "stakeholderKunci": "HNSI Kab. Bangka Barat, Pemda, Kelompok Nelayan",
+      "kategori": "Prioritas Tinggi"
+    },
+    {
+      "id": "sm-02",
+      "wilayah": "Kec. Belinyu, Kab. Bangka",
+      "ring": "Ring 1",
+      "indeksKebutuhan": 84,
+      "sumberData": "DTSEN + Musrenbang Kecamatan",
+      "isuPrioritas": "Pengolahan hasil perikanan bernilai tambah & permodalan UMKM wanita",
+      "stakeholderKunci": "Koperasi Pesisir, PKK Kecamatan, Dinas KUKM",
+      "kategori": "Prioritas Tinggi"
+    },
+    {
+      "id": "sm-03",
+      "wilayah": "Kec. Toboali, Kab. Bangka Selatan",
+      "ring": "Ring 1",
+      "indeksKebutuhan": 79,
+      "sumberData": "BPS Podes 2025 + FGD Desa",
+      "isuPrioritas": "Sanitasi air bersih pesisir & pemberdayaan lada putih organik",
+      "stakeholderKunci": "Pemdes Toboali, Asosiasi Petani Lada, Puskesmas",
+      "kategori": "Prioritas Sedang"
+    },
+    {
+      "id": "sm-04",
+      "wilayah": "Kec. Kundur, Kab. Karimun",
+      "ring": "Ring 2",
+      "indeksKebutuhan": 73,
+      "sumberData": "Survei Sosial Ekonomi Triwulan II",
+      "isuPrioritas": "Pelatihan las & mekanik kapal bagi pemuda putus sekolah",
+      "stakeholderKunci": "BLK Karimun, Karang Taruna, Camat Kundur",
+      "kategori": "Prioritas Sedang"
+    }
+  ],
+  "programs": [
+    {
+      "id": "prg-01",
+      "kode": "PRG-EKO-01",
+      "nama": "Kampung Nelayan Maju & Cold Storage Komunal",
+      "pilar": "Ekonomi",
+      "jenis": "PPM / Flagship",
+      "theoryOfChange": "Infrastruktur rantai dingin + manajemen koperasi -> harga jual ikan naik 35% -> pendapatan nelayan stabil",
+      "standarBiaya": 850000000,
+      "skorPrioritas": 92,
+      "risikoSafeguard": "Sedang (Tata kelola iuran listrik koperasi)",
+      "status": "Siap RKAP"
+    },
+    {
+      "id": "prg-02",
+      "kode": "PRG-PDK-02",
+      "nama": "Beasiswa Kelas Pemali & Pelatihan Vokasi Tambang",
+      "pilar": "Pendidikan",
+      "jenis": "Flagship",
+      "theoryOfChange": "Beasiswa penuh + praktik industri -> kelulusan 100% -> 80% terserap kerja atau wirausaha",
+      "standarBiaya": 1200000000,
+      "skorPrioritas": 95,
+      "risikoSafeguard": "Rendah",
+      "status": "Siap RKAP"
+    },
+    {
+      "id": "prg-03",
+      "kode": "PRG-LNG-03",
+      "nama": "Sabuk Hijau Mangrove & Ekowisata Pesisir",
+      "pilar": "Lingkungan",
+      "jenis": "PPM",
+      "theoryOfChange": "Penanaman 25.000 bibit + pokdarwis -> abrasi turun & pendapatan jasa wisata tumbuh",
+      "standarBiaya": 480000000,
+      "skorPrioritas": 85,
+      "risikoSafeguard": "Sedang (Musim gelombang tinggi)",
+      "status": "Review Materialitas"
+    }
+  ],
+  "rkap": [
+    {
+      "id": "rkap-01",
+      "kode": "RKAP-2026-001",
+      "tahun": 2026,
+      "kegiatan": "Pembangunan Cold Storage Komunal Nelayan Muntok",
+      "bidang": "Implementasi",
+      "pilar": "Ekonomi",
+      "wilayah": "Bangka Barat (Ring 1)",
+      "pagu": 850000000,
+      "versi": "v2.0",
+      "status": "Disahkan Direksi"
+    },
+    {
+      "id": "rkap-02",
+      "kode": "RKAP-2026-002",
+      "tahun": 2026,
+      "kegiatan": "Beasiswa Pendidikan Vokasi Putra Putri Lingkar Tambang",
+      "bidang": "Implementasi",
+      "pilar": "Pendidikan",
+      "wilayah": "Pangkalpinang & Bangka (Ring 1)",
+      "pagu": 1200000000,
+      "versi": "v1.2",
+      "status": "Disahkan Direksi"
+    },
+    {
+      "id": "rkap-03",
+      "kode": "RKAP-2026-003",
+      "tahun": 2026,
+      "kegiatan": "Dana Bergulir Koperasi & UMKM Olahan Hasil Laut",
+      "bidang": "Koperasi & PUMK",
+      "pilar": "Ekonomi",
+      "wilayah": "Bangka & Belitung (Ring 1–2)",
+      "pagu": 1500000000,
+      "versi": "v1.0",
+      "status": "Review Kepala Divisi"
+    },
+    {
+      "id": "rkap-04",
+      "kode": "RKAP-2026-004",
+      "tahun": 2026,
+      "kegiatan": "Posyandu Keliling & Pencegahan Stunting Desa Pesisir",
+      "bidang": "Implementasi",
+      "pilar": "Kesehatan",
+      "wilayah": "Bangka Selatan (Ring 1)",
+      "pagu": 420000000,
+      "versi": "v1.0",
+      "status": "Draft Perencanaan"
+    }
+  ],
+  "kpi": [
+    {
+      "id": "kpi-p1",
+      "kode": "KPI-EKO-01",
+      "program": "Kampung Nelayan Maju",
+      "indikator": "Kenaikan rata-rata pendapatan nelayan binaan",
+      "baseline": "Rp 2,8 Jt / bulan",
+      "target": "Rp 3,8 Jt / bulan (+35%)",
+      "capaian": "Rp 3,5 Jt / bulan",
+      "rag": "Hijau"
+    },
+    {
+      "id": "kpi-p2",
+      "kode": "KPI-PDK-01",
+      "program": "Beasiswa Kelas Pemali",
+      "indikator": "Persentase lulusan terserap kerja atau berwirausaha",
+      "baseline": "45%",
+      "target": "80%",
+      "capaian": "76%",
+      "rag": "Hijau"
+    },
+    {
+      "id": "kpi-p3",
+      "kode": "KPI-LNG-01",
+      "program": "Sabuk Hijau Mangrove",
+      "indikator": "Tingkat kelulushidupan bibit mangrove bulan ke-6",
+      "baseline": "60%",
+      "target": "85%",
+      "capaian": "72%",
+      "rag": "Kuning"
+    }
+  ],
+  "budgetPlans": [
+    {
+      "id": "bdg-01",
+      "kode": "ANG-2026-EKO",
+      "pilar": "Pilar Ekonomi (PPM & PUMK)",
+      "paguTahunan": 4800000000,
+      "komitmen": 3450000000,
+      "realisasi": 2680000000,
+      "serapanPersen": 55.8,
+      "status": "Terkendali"
+    },
+    {
+      "id": "bdg-02",
+      "kode": "ANG-2026-PDK",
+      "pilar": "Pilar Pendidikan & Vokasi",
+      "paguTahunan": 2600000000,
+      "komitmen": 2150000000,
+      "realisasi": 1920000000,
+      "serapanPersen": 73.8,
+      "status": "On Track"
+    },
+    {
+      "id": "bdg-03",
+      "kode": "ANG-2026-SOS",
+      "pilar": "Pilar Sosial, Kesehatan & Charity",
+      "paguTahunan": 1950000000,
+      "komitmen": 1410000000,
+      "realisasi": 1180000000,
+      "serapanPersen": 60.5,
+      "status": "Terkendali"
+    },
+    {
+      "id": "bdg-04",
+      "kode": "ANG-2026-LNG",
+      "pilar": "Pilar Lingkungan & Infrastruktur Hijau",
+      "paguTahunan": 1650000000,
+      "komitmen": 890000000,
+      "realisasi": 640000000,
+      "serapanPersen": 38.8,
+      "status": "Perlu Akselerasi"
+    }
+  ],
+  "budgetRealizations": [
+    {
+      "id": "real-01",
+      "periode": "Triwulan I 2026",
+      "program": "Beasiswa Vokasi Lingkar Tambang",
+      "kodeSap": "IO-CSR-26011",
+      "rencana": 750000000,
+      "realisasi": 742000000,
+      "deviasiPersen": -1.1,
+      "status": "Sesuai Rencana"
+    },
+    {
+      "id": "real-02",
+      "periode": "Triwulan II 2026",
+      "program": "Cold Storage Komunal Nelayan Muntok",
+      "kodeSap": "IO-CSR-26024",
+      "rencana": 600000000,
+      "realisasi": 480000000,
+      "deviasiPersen": -20.0,
+      "status": "Menunggu Termin 2"
+    },
+    {
+      "id": "real-03",
+      "periode": "Triwulan II 2026",
+      "program": "Bantuan Tanggap Darurat Banjir Belitung Timur",
+      "kodeSap": "IO-CSR-26038",
+      "rencana": 250000000,
+      "realisasi": 248500000,
+      "deviasiPersen": -0.6,
+      "status": "Terserap Penuh"
+    }
+  ],
+  "disbursements": [
+    {
+      "id": "dsb-01",
+      "noSp2d": "SAP-FIN-2026-0812",
+      "program": "Cold Storage Komunal Nelayan Muntok",
+      "penerima": "Koperasi Nelayan Maju Bersama",
+      "termin": "Termin 1 (40%)",
+      "nominal": 340000000,
+      "rekeningTujuan": "Bank Mandiri · 112-000-4418-91",
+      "tanggal": "14 Nov 2026",
+      "status": "Cair ke Penerima"
+    },
+    {
+      "id": "dsb-02",
+      "noSp2d": "SAP-FIN-2026-0849",
+      "program": "Pengadaan Ambulans Desa Batu Betumpang",
+      "penerima": "Yayasan Kesehatan Pesisir Selatan",
+      "termin": "Penyaluran Langsung 100%",
+      "nominal": 285000000,
+      "rekeningTujuan": "BRI · 0341-01-009281-50",
+      "tanggal": "25 Nov 2026",
+      "status": "Verifikasi Keuangan"
+    },
+    {
+      "id": "dsb-03",
+      "noSp2d": "SAP-FIN-2026-0871",
+      "program": "Operasional Tanggap Darurat Rob Sungailiat",
+      "penerima": "Posko Relawan Bencana Bangka",
+      "termin": "Fast-Track 100%",
+      "nominal": 45000000,
+      "rekeningTujuan": "Bank Sumsel Babel · 140-09-22140",
+      "tanggal": "29 Nov 2026",
+      "status": "Menunggu Rilis SAP"
+    }
+  ]
+}

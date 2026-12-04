@@ -1,0 +1,20 @@
+
+
+A. Web Admin
+Aplikasi utama untuk operasional internal PT TIMAH.
+
+Menu utama:
+No.	Menu	                    Submodul
+1	Dashboard	                Dashboard Eksekutif, Manajerial, Operasional
+2	Perencanaan	                Roadmap, Social Mapping, Program, RKAP, KPI
+3	Implementasi	            PPM, Charity, Flagship, Scoring Proposal
+4	Koperasi & PUMK	            Data Mitra, Pengajuan, Analisis 5C, Pinjaman
+5	Monitoring & Evaluasi	    Monitoring Program, Kunjungan, Evaluasi Dampak
+6	Anggaran	                Rencana Anggaran, Realisasi, Pencairan
+7	Manajemen Mitra	            Data Mitra, Verifikasi, Penilaian
+8	Manajemen Penerima	        Database Penerima Manfaat
+9	Dokumen	                    Proposal, SPK, MoU, BAST, LPJ
+10	Persetujuan	                Approval, Riwayat Persetujuan
+11	Pelaporan	                Laporan CSR, TJSL, PUMK
+12	Master Data	                Wilayah, Kategori, Program, KPI
+13	Administrasi	            User, Role, Permission, Konfigurasi

@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-03T02:00:00.000Z",
+  "partners": [
+    {
+      "id": "mpumk-01",
+      "kode": "UMK-BBL-0102",
+      "namaUsaha": "Keripik Ikan Tenggiri Berkah",
+      "pemilik": "Dewi Kartika",
+      "jenisMitra": "UMKM Binaan",
+      "legalitas": "NIB-0220109981234",
+      "wilayah": "Muntok, Bangka Barat",
+      "tier": "Mandiri",
+      "status": "Aktif & E-Katalog"
+    },
+    {
+      "id": "mpumk-02",
+      "kode": "KOP-BBL-0018",
+      "namaUsaha": "Koperasi Jasa Maritim Sejahtera",
+      "pemilik": "Hendra Gunawan (Ketua)",
+      "jenisMitra": "Koperasi (Skor Sehat: 86)",
+      "legalitas": "AHU-0019284.AH.01.26",
+      "wilayah": "Sungailiat, Bangka",
+      "tier": "Berkembang",
+      "status": "RAT Patuh 2026"
+    },
+    {
+      "id": "mpumk-03",
+      "kode": "UMK-BLT-0087",
+      "namaUsaha": "Lada Putih Organik Tanjungpandan",
+      "pemilik": "Suharto",
+      "jenisMitra": "UMKM Binaan",
+      "legalitas": "NIB-0918273645102",
+      "wilayah": "Tanjungpandan, Belitung",
+      "tier": "Siap Bank (KUR)",
+      "status": "Rekomendasi Graduation"
+    }
+  ],
+  "applications": [
+    {
+      "id": "apumk-01",
+      "noReg": "REG-PUMK-2026-021",
+      "pemohon": "Siti Aminah",
+      "namaUsaha": "Tenun Cual & Batik Pesisir Muntok",
+      "sektor": "Kerajinan & Tekstil",
+      "plafonAjuan": 50000000,
+      "tenorBulan": 24,
+      "surveiLapangan": "Selesai (Berita Acara #BA-21)",
+      "status": "Komite Pendanaan"
+    },
+    {
+      "id": "apumk-02",
+      "noReg": "REG-PUMK-2026-024",
+      "pemohon": "Ahmad Fauzi",
+      "namaUsaha": "Bengkel Las Kapal Nelayan Belinyu",
+      "sektor": "Jasa Perikanan",
+      "plafonAjuan": 75000000,
+      "tenorBulan": 36,
+      "surveiLapangan": "Dijadwalkan Petugas",
+      "status": "Survei Lapangan"
+    },
+    {
+      "id": "apumk-03",
+      "noReg": "REG-PUMK-2026-025",
+      "pemohon": "Rina Marlina",
+      "namaUsaha": "Otak-Otak & Pempek Kemasan Vakum",
+      "sektor": "Kuliner Olahan Laut",
+      "plafonAjuan": 35000000,
+      "tenorBulan": 18,
+      "surveiLapangan": "Menunggu Penjadwalan",
+      "status": "Onboarding & Verifikasi Legal"
+    }
+  ],
+  "fiveCAnalysis": [
+    {
+      "id": "fc-01",
+      "noReg": "REG-PUMK-2026-021",
+      "namaUsaha": "Tenun Cual & Batik Pesisir Muntok",
+      "character": 88,
+      "capacity": 84,
+      "capital": 78,
+      "condition": 85,
+      "collateral": 80,
+      "creditScore": 83.4,
+      "rekomendasiPlafon": 50000000,
+      "keputusan": "Layak Penuh"
+    },
+    {
+      "id": "fc-02",
+      "noReg": "REG-PUMK-2026-024",
+      "namaUsaha": "Bengkel Las Kapal Nelayan Belinyu",
+      "character": 82,
+      "capacity": 79,
+      "capital": 70,
+      "condition": 76,
+      "collateral": 74,
+      "creditScore": 76.7,
+      "rekomendasiPlafon": 60000000,
+      "keputusan": "Layak Plafon Disesuaikan (80%)"
+    },
+    {
+      "id": "fc-03",
+      "noReg": "REG-PUMK-2026-025",
+      "namaUsaha": "Otak-Otak & Pempek Kemasan Vakum",
+      "character": 85,
+      "capacity": 82,
+      "capital": 80,
+      "condition": 84,
+      "collateral": 75,
+      "creditScore": 81.7,
+      "rekomendasiPlafon": 35000000,
+      "keputusan": "Layak Penuh"
+    }
+  ],
+  "loans": [
+    {
+      "id": "ln-01",
+      "noAkad": "AKD-PUMK-2025-112",
+      "vaNumber": "880190021145001",
+      "mitra": "Keripik Ikan Tenggiri Berkah",
+      "plafon": 40000000,
+      "sisaPokok": 18500000,
+      "angsuranBulan": 1850000,
+      "dpd": 0,
+      "kolektibilitas": "Lancar",
+      "graduasi": "Mandiri"
+    },
+    {
+      "id": "ln-02",
+      "noAkad": "AKD-PUMK-2025-145",
+      "vaNumber": "880190021145044",
+      "mitra": "Kopi Pelawan Bangka Tengah",
+      "plafon": 60000000,
+      "sisaPokok": 41200000,
+      "angsuranBulan": 2650000,
+      "dpd": 18,
+      "kolektibilitas": "Pemantauan",
+      "graduasi": "Berkembang"
+    },
+    {
+      "id": "ln-03",
+      "noAkad": "AKD-PUMK-2024-089",
+      "vaNumber": "880190021145089",
+      "mitra": "Katering Pesisir Manggar",
+      "plafon": 50000000,
+      "sisaPokok": 29800000,
+      "angsuranBulan": 2200000,
+      "dpd": 96,
+      "kolektibilitas": "Macet",
+      "graduasi": "Perlu Restrukturisasi"
+    }
+  ]
+}

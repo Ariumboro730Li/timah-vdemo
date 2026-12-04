@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-03T03:25:15.492Z",
+  "pemohon": [
+    {
+      "id": "pmh-001",
+      "username": "pemohon",
+      "category": "Kelompok Masyarakat",
+      "fullName": "Kelompok Nelayan Pesisir Belinyu",
+      "nik": "1901051408860099",
+      "email": "pemohon@contoh.id",
+      "phone": "081234567890",
+      "region": "Kabupaten Bangka",
+      "password": "12345678",
+      "createdAt": "2026-12-02T05:00:00.000Z",
+      "address": "Desa Gunung Muda, Belinyu",
+      "legalityNo": "",
+      "leaderName": "",
+      "businessField": "",
+      "bankName": "",
+      "bankAccount": "",
+      "bankAccountHolder": ""
+    }
+  ],
+  "internalUsers": [
+    {
+      "id": "int-001",
+      "username": "superadmin",
+      "nip": "19900101001",
+      "email": "superadmin@pttimah.co.id",
+      "fullName": "Super Admin CSR & TJSL",
+      "role": "Super Admin",
+      "unit": "Divisi CSR & TJSL — Kantor Pusat",
+      "password": "12345678",
+      "createdAt": "2026-12-02T05:00:00.000Z"
+    },
+    {
+      "id": "int-002",
+      "username": "perencanaan",
+      "nip": "19920415002",
+      "email": "perencanaan@pttimah.co.id",
+      "fullName": "Budi Santoso",
+      "role": "PIC Perencanaan",
+      "unit": "Bidang Perencanaan & RKAP CSR",
+      "password": "12345678",
+      "createdAt": "2026-12-03T06:15:00.000Z"
+    },
+    {
+      "id": "int-003",
+      "username": "kadiv",
+      "nip": "19830720003",
+      "email": "kadiv.csr@pttimah.co.id",
+      "fullName": "Hendri Wijaya",
+      "role": "Kepala Divisi",
+      "unit": "Divisi CSR & TJSL — Kantor Pusat",
+      "password": "12345678",
+      "createdAt": "2026-12-03T06:15:00.000Z"
+    },
+    {
+      "id": "int-004",
+      "username": "direksi",
+      "nip": "19761108004",
+      "email": "direksi.tjsl@pttimah.co.id",
+      "fullName": "Ir. Rahmat Hidayat",
+      "role": "Direksi / Komite",
+      "unit": "Direksi & Komite TJSL PT Timah Tbk",
+      "password": "12345678",
+      "createdAt": "2026-12-03T06:15:00.000Z"
+    },
+    {
+      "id": "int-005",
+      "username": "implementasi",
+      "nip": "19910812005",
+      "email": "implementasi@pttimah.co.id",
+      "fullName": "Siti Rahmawati",
+      "role": "Bidang Implementasi",
+      "unit": "Bidang Implementasi Program CSR",
+      "password": "12345678",
+      "createdAt": "2026-12-03T06:15:00.000Z"
+    },
+    {
+      "id": "int-006",
+      "username": "reviewer",
+      "nip": "19930519006",
+      "email": "reviewer@pttimah.co.id",
+      "fullName": "Dian Pratama",
+      "role": "Reviewer BI/BK",
+      "unit": "Tim Penilai & Scoring BI/BK",
+      "password": "12345678",
+      "createdAt": "2026-12-03T08:05:00.000Z"
+    },
+    {
+      "id": "int-007",
+      "username": "komite",
+      "nip": "19810924007",
+      "email": "komite@pttimah.co.id",
+      "fullName": "Drs. Agus Setiawan",
+      "role": "Komite Seleksi",
+      "unit": "Komite Seleksi & Pendanaan TJSL",
+      "password": "12345678",
+      "createdAt": "2026-12-03T08:05:00.000Z"
+    }
+  ],
+  "petugasLapangan": [
+    {
+      "id": "ptg-001",
+      "username": "petugas",
+      "employeeCode": "PTG-BBL-001",
+      "fullName": "Rizal Pratama",
+      "role": "Petugas Lapangan",
+      "area": "Wilayah Operasi Bangka Barat & Utara",
+      "password": "12345678",
+      "createdAt": "2026-12-02T05:00:00.000Z"
+    }
+  ]
+}

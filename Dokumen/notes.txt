@@ -1,0 +1,3 @@
+perencanaan PPM : perencananaan -> kadiv -> direksi -> implementasi
+pengajuan permohonan  : pemohon -> implementasi -> reviewer -> kadiv -> petugas -> komite -> direksi -> implementasi
+jika disetujui : membuat perjanjian 

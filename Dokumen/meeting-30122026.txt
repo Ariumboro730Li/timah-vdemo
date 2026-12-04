@@ -1,0 +1,23 @@
+1.⁠ ⁠UMK/BUMK mencakup pemberian modal, distribusi dana, 
+verifikasi penerima, monitoring, dan pembayaran cicilan. 
+Diperlukan mekanisme credit scoring serta skema tanggung 
+jawab pembayaran pinjaman.Integrasi dengan SAP, Dukcapil, 
+BKPM, dan sistem eksternal lainnya.Migrasi data existing 
+menjadi bagian dari ruang lingkup pekerjaan.
+Arsitektur sistem menggunakan konsep microservices, 
+termasuk rekomendasi kebutuhan infrastruktur berdasarkan jumlah pengguna.
+Dibutuhkan SME/Business Analyst yang memahami proses bisnis CSR dan UMK.
+
+1.⁠ ⁠Rencana Demo Metranet
+Metranet akan menambahkan demo beberapa modul:
+•⁠  ⁠Modul perencanaan program CSR.
+•⁠  ⁠Aplikasi mobile untuk survei lapangan dengan fitur geotagging.
+•⁠  ⁠Modul pengelolaan BUMK.
+
+
+1.⁠ ⁠Tindak Lanjut
+Mapping kebutuhan bisnis dan proses pemberian pinjaman UMK/BUMK.
+Identifikasi kebutuhan integrasi dan migrasi data.
+Penyusunan high-level architecture dan rekomendasi infrastruktur.
+Koordinasi dengan Solution Capability terkait SME dan pengalaman implementasi CSR.
+Persiapan materi demo dan penyesuaian proposal teknis sesuai kebutuhan PT Timah.

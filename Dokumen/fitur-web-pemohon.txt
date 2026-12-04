@@ -1,0 +1,15 @@
+B. Web Portal Pemohon
+Portal eksternal untuk masyarakat dan mitra.
+
+Fitur:
+- Registrasi dan login.
+- Profil organisasi/perorangan.
+- Pengajuan bantuan.
+- Pengajuan program PPM.
+- Pengajuan pendanaan UMKM.
+- Upload proposal dan dokumen.
+- Melihat status pengajuan.
+- Melengkapi persyaratan.
+- Melihat hasil seleksi.
+- Melaporkan progres kegiatan.
+- Mengirim laporan pertanggungjawaban.

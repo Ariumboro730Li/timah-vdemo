@@ -1,0 +1,184 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-03T02:00:00.000Z",
+  "vendors": [
+    {
+      "id": "vnd-01",
+      "kode": "MTR-2026-001",
+      "nama": "Yayasan Bina Pesisir Bangka",
+      "jenis": "LSM / Pendamping Masyarakat",
+      "legalitas": "AHU-0084122.AH.01.04",
+      "wilayah": "Bangka & Bangka Barat",
+      "statusVerifikasi": "Terverifikasi",
+      "skorKinerja": 91,
+      "status": "Aktif · Rekomendasi Baik"
+    },
+    {
+      "id": "vnd-02",
+      "kode": "MTR-2026-004",
+      "nama": "LPPM Universitas Bangka Belitung",
+      "jenis": "Perguruan Tinggi / Konsultan",
+      "legalitas": "SK Kemendikbudristek",
+      "wilayah": "Seluruh Kepulauan Babel",
+      "statusVerifikasi": "Terverifikasi",
+      "skorKinerja": 94,
+      "status": "Aktif · Mitra Strategis"
+    },
+    {
+      "id": "vnd-03",
+      "kode": "MTR-2026-009",
+      "nama": "CV Karya Konstruksi Pesisir",
+      "jenis": "Kontraktor Sarana Umum",
+      "legalitas": "NIB-0118829300411",
+      "wilayah": "Bangka Selatan",
+      "statusVerifikasi": "Evaluasi Kepatuhan",
+      "skorKinerja": 62,
+      "status": "Dalam Pengawasan"
+    }
+  ],
+  "beneficiaries": [
+    {
+      "id": "sbr-01",
+      "nikNpwp": "1901051408860099",
+      "nama": "Kelompok Nelayan Pesisir Belinyu",
+      "jenis": "Kelompok Masyarakat",
+      "wilayah": "Belinyu, Bangka (Ring 1)",
+      "riwayatProgram": "PPM Perikanan (2024) · Proposal 2026",
+      "totalBantuan": 95000000,
+      "graduasi": "Berkembang",
+      "status": "Aktif · Lolos Deduplikasi"
+    },
+    {
+      "id": "sbr-02",
+      "nikNpwp": "1905014208850001",
+      "nama": "Dewi Kartika (Keripik Ikan Berkah)",
+      "jenis": "Pelaku UMKM",
+      "wilayah": "Muntok, Bangka Barat (Ring 1)",
+      "riwayatProgram": "Pendanaan PUMK (2025)",
+      "totalBantuan": 40000000,
+      "graduasi": "Mandiri",
+      "status": "Aktif · Kolektibilitas Lancar"
+    },
+    {
+      "id": "sbr-03",
+      "nikNpwp": "1902041103790005",
+      "nama": "Suharto (Lada Organik Tanjungpandan)",
+      "jenis": "Pelaku UMKM",
+      "wilayah": "Belitung (Ring 2)",
+      "riwayatProgram": "PUMK (2024) · Pelatihan Ekspor (2025)",
+      "totalBantuan": 65000000,
+      "graduasi": "Siap Bank (KUR)",
+      "status": "Lulus Program"
+    },
+    {
+      "id": "sbr-04",
+      "nikNpwp": "1903028812900007",
+      "nama": "Yayasan Maju Jaya Bersama",
+      "jenis": "Lembaga",
+      "wilayah": "Bangka Selatan",
+      "riwayatProgram": "Duplikasi Proposal Berulang (2025)",
+      "totalBantuan": 0,
+      "graduasi": "-",
+      "status": "Daftar Hitam (Blacklist)"
+    }
+  ],
+  "approvals": [
+    {
+      "id": "apr-01",
+      "nomor": "APR-2026-081",
+      "modul": "Persetujuan Seleksi Proposal",
+      "perihal": "SMK Maritim Harapan Pangkalpinang (PROP-2026-104)",
+      "nominal": 145000000,
+      "tingkatKewenangan": "Direksi (> Rp 100 Jt)",
+      "pemeriksa": "Kepala Divisi CSR (Lolos Skor 82)",
+      "status": "Menunggu Persetujuan"
+    },
+    {
+      "id": "apr-02",
+      "nomor": "APR-2026-082",
+      "modul": "Persetujuan Charity",
+      "perihal": "Masjid Al-Muhajirin Batu Belubang (CHR-2026-044)",
+      "nominal": 85000000,
+      "tingkatKewenangan": "Kepala Divisi CSR (Rp 20–100 Jt)",
+      "pemeriksa": "Kabid Implementasi",
+      "status": "Menunggu Persetujuan"
+    },
+    {
+      "id": "apr-03",
+      "nomor": "APR-2026-083",
+      "modul": "Persetujuan RKAP",
+      "perihal": "RKAP-2026-003 · Dana Bergulir Koperasi & UMKM",
+      "nominal": 1500000000,
+      "tingkatKewenangan": "Kepala Divisi CSR -> Direksi",
+      "pemeriksa": "Bidang Perencanaan",
+      "status": "Review Berjenjang"
+    }
+  ],
+  "approvalHistory": [
+    {
+      "id": "aprh-01",
+      "nomor": "APR-2026-074",
+      "perihal": "RKAP-2026-001 · Cold Storage Komunal Muntok",
+      "nominal": 850000000,
+      "penyetuju": "Direksi (e-Sign)",
+      "tanggal": "12 Okt 2026 · 14:20 WIB",
+      "keputusan": "Disetujui"
+    },
+    {
+      "id": "aprh-02",
+      "nomor": "APR-2026-078",
+      "perihal": "Fast-Track Bencana Banjir Gantung (CHR-2026-041)",
+      "nominal": 45000000,
+      "penyetuju": "Kepala Divisi CSR (SLA 12 Jam)",
+      "tanggal": "29 Nov 2026 · 09:45 WIB",
+      "keputusan": "Disetujui"
+    }
+  ],
+  "masterRegions": [
+    { "id": "reg-01", "kode": "WIL-BB", "nama": "Kabupaten Bangka Barat", "ring": "Ring 1", "provinsi": "Kep. Bangka Belitung", "status": "Aktif" },
+    { "id": "reg-02", "kode": "WIL-BK", "nama": "Kabupaten Bangka", "ring": "Ring 1", "provinsi": "Kep. Bangka Belitung", "status": "Aktif" },
+    { "id": "reg-03", "kode": "WIL-BS", "nama": "Kabupaten Bangka Selatan", "ring": "Ring 1", "provinsi": "Kep. Bangka Belitung", "status": "Aktif" },
+    { "id": "reg-04", "kode": "WIL-BL", "nama": "Kabupaten Belitung & Belitung Timur", "ring": "Ring 2", "provinsi": "Kep. Bangka Belitung", "status": "Aktif" },
+    { "id": "reg-05", "kode": "WIL-KR", "nama": "Kabupaten Karimun", "ring": "Ring 2", "provinsi": "Kepulauan Riau", "status": "Aktif" }
+  ],
+  "masterCategories": [
+    { "id": "cat-01", "kode": "KAT-EKO", "nama": "Pemberdayaan Ekonomi & PUMK", "subLimitCharity": 0, "pilar": "Ekonomi", "status": "Aktif" },
+    { "id": "cat-02", "kode": "KAT-BEN", "nama": "Tanggap Darurat Bencana", "subLimitCharity": 500000000, "pilar": "Sosial", "status": "Fast-Track 12 Jam" },
+    { "id": "cat-03", "kode": "KAT-PDK", "nama": "Pendidikan & Vokasi", "subLimitCharity": 350000000, "pilar": "Pendidikan", "status": "Aktif" },
+    { "id": "cat-04", "kode": "KAT-KES", "nama": "Kesehatan Masyarakat", "subLimitCharity": 300000000, "pilar": "Sosial", "status": "Aktif" },
+    { "id": "cat-05", "kode": "KAT-AGM", "nama": "Sarana Keagamaan", "subLimitCharity": 300000000, "pilar": "Sosial", "status": "Aktif" }
+  ],
+  "masterPrograms": [
+    { "id": "mprg-01", "kode": "TPL-EKO-01", "nama": "Bantuan Sarana Perikanan Tangkap", "jenis": "PPM", "estimasiBiaya": 125000000, "status": "Tersedia" },
+    { "id": "mprg-02", "kode": "TPL-PDK-02", "nama": "Beasiswa Vokasi & Sarana Sekolah", "jenis": "Flagship / PPM", "estimasiBiaya": 350000000, "status": "Tersedia" },
+    { "id": "mprg-03", "kode": "TPL-UMK-03", "nama": "Skema Pinjaman Modal Kerja PUMK", "jenis": "PUMK", "estimasiBiaya": 50000000, "status": "Tersedia" }
+  ],
+  "masterKpis": [
+    { "id": "mkpi-01", "kode": "IND-RCH-01", "nama": "Jumlah Penerima Manfaat Langsung", "satuan": "Orang / KK", "frekuensi": "Bulanan", "kategori": "Reach" },
+    { "id": "mkpi-02", "kode": "IND-EKO-01", "nama": "Kenaikan Pendapatan Rata-Rata Mitra", "satuan": "% / Rp", "frekuensi": "Semesteran", "kategori": "Ekonomi" },
+    { "id": "mkpi-03", "kode": "IND-SROI-01", "nama": "Rasio Social Return on Investment (SROI)", "satuan": "Rasio (x)", "frekuensi": "Tahunan", "kategori": "Dampak" }
+  ],
+  "roles": [
+    { "id": "rol-01", "nama": "Super Admin", "deskripsi": "Mengelola konfigurasi dan seluruh pengguna aplikasi.", "status": "Aktif" },
+    { "id": "rol-02", "nama": "Direksi", "deskripsi": "Melihat dashboard eksekutif dan memberikan persetujuan strategis (> Rp 100 Jt).", "status": "Aktif" },
+    { "id": "rol-03", "nama": "Kepala Divisi CSR", "deskripsi": "Mengawasi seluruh kegiatan CSR dan persetujuan berjenjang (Rp 20–100 Jt).", "status": "Aktif" },
+    { "id": "rol-04", "nama": "Kepala Bidang Perencanaan", "deskripsi": "Mengelola rencana, social mapping, RKAP, dan anggaran program.", "status": "Aktif" },
+    { "id": "rol-05", "nama": "Kepala Bidang Implementasi", "deskripsi": "Mengelola seleksi proposal dan pelaksanaan bantuan PPM/Charity/Flagship.", "status": "Aktif" },
+    { "id": "rol-06", "nama": "Kepala Bidang Koperasi/PUMK", "deskripsi": "Mengelola pendanaan 5C dan pembinaan UMKM/koperasi.", "status": "Aktif" },
+    { "id": "rol-07", "nama": "Kepala Bagian / Staf / PIC", "deskripsi": "Input data, verifikasi, dan pengelolaan teknis kegiatan.", "status": "Aktif" },
+    { "id": "rol-08", "nama": "Tim Monitoring / Keuangan / Legal", "deskripsi": "Kunjungan & evaluasi (Monev), pencairan (Keuangan), dan kontrak SPK/MoU (Legal).", "status": "Aktif" }
+  ],
+  "permissions": [
+    { "id": "prm-01", "modul": "Dashboard & Pelaporan", "hakAkses": "Baca Semua · Ekspor PDF/Excel", "catatan": "Berlaku untuk seluruh pimpinan & bidang terkait" },
+    { "id": "prm-02", "modul": "Persetujuan Nominal", "hakAkses": "<= Rp 20 Jt (Kabid) · 20–100 Jt (Kadiv) · > 100 Jt (Direksi)", "catatan": "Terkunci otomatis sesuai Matriks Kewenangan KAK" },
+    { "id": "prm-03", "modul": "Data Pribadi (UU PDP)", "hakAkses": "Masking NIK & Rekening untuk non-verifikator", "catatan": "Verifikasi penuh khusus Admin & Staf Verifikator" },
+    { "id": "prm-04", "modul": "Audit Trail Sistem", "hakAkses": "Read-Only & Ekspor Bukti", "catatan": "Tidak dapat diubah atau dihapus oleh user operasional" }
+  ],
+  "configs": [
+    { "id": "cfg-01", "parameter": "Batas Kewenangan Kabid", "nilai": "Rp 20.000.000", "keterangan": "Batas maksimal persetujuan tingkat Kepala Bidang" },
+    { "id": "cfg-02", "parameter": "Batas Kewenangan Kepala Divisi", "nilai": "Rp 100.000.000", "keterangan": "Di atas batas ini wajib eskalasi Direksi / Komite" },
+    { "id": "cfg-03", "parameter": "Ambang Skor Kelayakan Proposal", "nilai": ">= 80 Prioritas · 65–79 Bersyarat", "keterangan": "Di bawah 65 tidak direkomendasikan; knock-out otomatis jika duplikat" },
+    { "id": "cfg-04", "parameter": "SLA Jalur Darurat (Fast-Track)", "nilai": "Verifikasi 24 Jam · Approval 12 Jam", "keterangan": "Berlaku untuk kategori Tanggap Darurat Bencana" },
+    { "id": "cfg-05", "parameter": "Mode Hak Akses Menu", "nilai": "Tampil Penuh (Tahap Awal)", "keterangan": "Penyaringan menu per peran akan diaktifkan di tahap berikutnya" }
+  ]
+}

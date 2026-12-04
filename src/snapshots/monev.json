@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-03T02:00:00.000Z",
+  "monitoringPrograms": [
+    {
+      "id": "mon-01",
+      "program": "Pembangunan Cold Storage Komunal Muntok",
+      "indikator": "Progres konstruksi & instalasi mesin pendingin",
+      "fisikPersen": 80,
+      "keuanganPersen": 80,
+      "deviasi": "0% (Sesuai Jadwal)",
+      "rag": "Hijau",
+      "tindakLanjut": "Siap uji fungsi bersama Dinas Perikanan"
+    },
+    {
+      "id": "mon-02",
+      "program": "Rumah Pengering Lada Putih Toboali",
+      "indikator": "Ketersediaan unit solar dryer & pelatihan kelompok",
+      "fisikPersen": 60,
+      "keuanganPersen": 60,
+      "deviasi": "-12% (Cuaca hujan)",
+      "rag": "Kuning",
+      "tindakLanjut": "Action Tracker #MNE-02 · Target pulih 14 Des 2026"
+    },
+    {
+      "id": "mon-03",
+      "program": "Sabuk Hijau Mangrove Belitung Timur",
+      "indikator": "Penanaman 25.000 bibit & pemeliharaan bulan ke-6",
+      "fisikPersen": 72,
+      "keuanganPersen": 75,
+      "deviasi": "-8%",
+      "rag": "Kuning",
+      "tindakLanjut": "Penyulaman 1.800 bibit bersama Pokdarwis"
+    }
+  ],
+  "visits": [
+    {
+      "id": "vst-01",
+      "kode": "VST-2026-031",
+      "petugas": "Rizal Pratama",
+      "objek": "Cold Storage Nelayan Muntok",
+      "wilayah": "Bangka Barat",
+      "geotag": "-2.0642, 105.1614",
+      "tanggal": "01 Des 2026",
+      "bukti": "6 Foto Geotag + Tanda Tangan Ketua Koperasi",
+      "status": "Terverifikasi"
+    },
+    {
+      "id": "vst-02",
+      "kode": "VST-2026-033",
+      "petugas": "Rizal Pratama",
+      "objek": "Rumah Pengering Lada Toboali (Action Tracker)",
+      "wilayah": "Bangka Selatan",
+      "geotag": "-2.9812, 106.1245",
+      "tanggal": "02 Des 2026",
+      "bukti": "Checklist Digital + Berita Acara Deviasi",
+      "status": "Menunggu Review Monev"
+    },
+    {
+      "id": "vst-03",
+      "kode": "VST-2026-034",
+      "petugas": "Rizal Pratama",
+      "objek": "Survei Calon Mitra PUMK · Bengkel Las Belinyu",
+      "wilayah": "Bangka",
+      "geotag": "-1.6442, 105.7745",
+      "tanggal": "04 Des 2026 (Jadwal)",
+      "bukti": "Draft Checklist 5C Mobile",
+      "status": "Dijadwalkan"
+    }
+  ],
+  "impactEvaluations": [
+    {
+      "id": "evl-01",
+      "tahun": 2026,
+      "program": "Kampung Nelayan Berdaya",
+      "metode": "OECD-DAC & SROI",
+      "skorOecd": 87.5,
+      "rasioSroi": "3,4 : 1",
+      "lessonsLearned": "Pendampingan pembukuan digital koperasi di bulan ke-1 mencegah kebocoran kas operasional.",
+      "statusClosedLoop": "Diterapkan ke RKAP 2027"
+    },
+    {
+      "id": "evl-02",
+      "tahun": 2026,
+      "program": "Pemali Boarding Program Vokasi",
+      "metode": "OECD-DAC, Baseline–Endline",
+      "skorOecd": 90.2,
+      "rasioSroi": "4,1 : 1",
+      "lessonsLearned": "Penyesuaian kurikulum las bawah air meningkatkan serapan industri maritim sebesar 22%.",
+      "statusClosedLoop": "Siap Rekomendasi Perencanaan"
+    }
+  ],
+  "reports": [
+    {
+      "id": "rep-01",
+      "kategori": "Laporan CSR",
+      "judul": "Laporan Konsolidasi Realisasi & Dampak Program PPM Triwulan III 2026",
+      "periode": "Q3 2026",
+      "standar": "Pedoman PPM PT Timah Tbk",
+      "cakupan": "14 Kegiatan · 1.240 Penerima Manfaat",
+      "diperbarui": "01 Des 2026",
+      "status": "Siap Ekspor (PDF / Excel)"
+    },
+    {
+      "id": "rep-02",
+      "kategori": "TJSL",
+      "judul": "Laporan Kontribusi SDGs / TPB & Sustainability Reporting (GRI)",
+      "periode": "Semester II 2026",
+      "standar": "Permen BUMN & GRI Standards",
+      "cakupan": "4 Pilar · SROI Rata-Rata 3,75x",
+      "diperbarui": "30 Nov 2026",
+      "status": "Review Kepala Divisi"
+    },
+    {
+      "id": "rep-03",
+      "kategori": "PUMK",
+      "judul": "Laporan Kolektibilitas Portofolio Pinjaman, NPL & Graduasi UMK",
+      "periode": "November 2026",
+      "standar": "Kualitas Aset PUMK & Koperasi",
+      "cakupan": "Rasio NPL Terjaga 3,8% · Collection Rate 94,2%",
+      "diperbarui": "02 Des 2026",
+      "status": "Siap Ekspor (PDF / Excel)"
+    }
+  ]
+}
