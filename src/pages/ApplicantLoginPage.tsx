@@ -12,11 +12,8 @@ interface QuickApplicantAccount {
   username: string;
   fullName: string;
   category?: string;
+  password?: string;
 }
-
-const FALLBACK_APPLICANT_ACCOUNTS: QuickApplicantAccount[] = [
-  { username: 'pemohon', fullName: 'Kelompok Nelayan Pesisir Belinyu', category: 'Kelompok Masyarakat' }
-];
 
 export const ApplicantLoginPage: React.FC<ApplicantLoginPageProps> = ({
   onNavigate,
@@ -27,18 +24,19 @@ export const ApplicantLoginPage: React.FC<ApplicantLoginPageProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [accounts, setAccounts] = useState<QuickApplicantAccount[]>(FALLBACK_APPLICANT_ACCOUNTS);
+  const [accounts, setAccounts] = useState<QuickApplicantAccount[]>([]);
 
   useEffect(() => {
     fetch('/api/snapshots/user', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data && Array.isArray(data.pemohon) && data.pemohon.length > 0) {
+        if (data && Array.isArray(data.pemohon)) {
           setAccounts(
             data.pemohon.map((u: QuickApplicantAccount) => ({
               username: u.username,
               fullName: u.fullName,
-              category: u.category
+              category: u.category,
+              password: u.password || ''
             }))
           );
         }
@@ -139,35 +137,37 @@ export const ApplicantLoginPage: React.FC<ApplicantLoginPageProps> = ({
             </p>
           </div>
 
-          <div className="mt-5 rounded-xl border border-slate-200 bg-white p-3.5 space-y-2">
-            <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-              <UserCheck className="w-4 h-4 text-sky-700" />
-              <span>Pilih User Cepat</span>
+          {accounts.length > 0 && (
+            <div className="mt-5 rounded-xl border border-slate-200 bg-white p-3.5 space-y-2">
+              <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+                <UserCheck className="w-4 h-4 text-sky-700" />
+                <span>Pilih User Cepat</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {accounts.map((acc) => {
+                  const selected = username === acc.username;
+                  return (
+                    <button
+                      key={acc.username}
+                      type="button"
+                      onClick={() => {
+                        setUsername(acc.username);
+                        setPassword(acc.password || '');
+                        setError('');
+                      }}
+                      className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors cursor-pointer ${
+                        selected
+                          ? 'bg-[#0B1F33] text-white border-[#0B1F33]'
+                          : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
+                      }`}
+                    >
+                      {acc.fullName}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {accounts.map((acc) => {
-                const selected = username === acc.username;
-                return (
-                  <button
-                    key={acc.username}
-                    type="button"
-                    onClick={() => {
-                      setUsername(acc.username);
-                      setPassword('12345678');
-                      setError('');
-                    }}
-                    className={`px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors cursor-pointer ${
-                      selected
-                        ? 'bg-[#0B1F33] text-white border-[#0B1F33]'
-                        : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
-                    }`}
-                  >
-                    {acc.fullName} ({acc.username})
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          )}
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
             <div className="space-y-1.5">

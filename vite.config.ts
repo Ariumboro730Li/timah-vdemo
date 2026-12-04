@@ -346,7 +346,7 @@ function attachAuthSnapshotMiddleware(middlewares: {
         sendJson(res, 200, {
           version: snap.version,
           updatedAt: snap.updatedAt,
-          pemohon: snap.pemohon.map(({ password: _pw, ...safe }) => safe),
+          pemohon: snap.pemohon,
           internalUsers: snap.internalUsers.map(({ password: _pw, ...safe }) => safe),
           petugasLapangan: snap.petugasLapangan.map(({ password: _pw, ...safe }) => safe)
         });

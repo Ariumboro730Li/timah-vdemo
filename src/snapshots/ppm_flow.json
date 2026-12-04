@@ -1,10 +1,536 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-04T06:41:00.000Z",
-  "roadmaps": [],
-  "socialMappings": [],
-  "programs": [],
-  "rkapItems": [],
-  "kpiItems": [],
-  "cases": []
+  "updatedAt": "2026-12-04T08:10:38.629Z",
+  "roadmaps": [
+    {
+      "id": "rm-1796367991329",
+      "code": "RM-2026-01",
+      "title": "Roadmap Modernisasi Infrastruktur Sosial & Balai Produktif 2027–2031",
+      "period": "2027–2031",
+      "rjppAlignment": "Selaras dengan RJPP PT Timah Tbk Pilar ESG & Keberlanjutan Wilayah Operasi (Pendidikan & Vokasi).",
+      "strategicDirection": "Meningkatkan kemandirian sosial-ekonomi masyarakat Ring 1–3 melalui intervensi pendidikan & vokasi berbasis potensi lokal dan kolaborasi multipihak.",
+      "priorityPilar": "Pendidikan & Vokasi",
+      "stakeholderPriorities": "Pemerintah Daerah, Pemerintah Desa Ring-1, Koperasi/BUMDes, Pokdakan, Tokoh Masyarakat",
+      "sdgsTags": [
+        "SDG 4: Pendidikan Berkualitas",
+        "SDG 3: Kehidupan Sehat"
+      ],
+      "status": "Aktif",
+      "createdAt": "2026-12-04",
+      "createdBy": "Budi Santoso"
+    }
+  ],
+  "socialMappings": [
+    {
+      "id": "sm-1796368094935",
+      "code": "SM-2026-01",
+      "title": "Pemetaan Kebutuhan Pendidikan & Vokasi — Kecamatan Membalong",
+      "region": "Kabupaten Belitung",
+      "district": "Kecamatan Membalong",
+      "ringCategory": "Ring 1",
+      "dataSource": "Survei Lapangan & Data Podes 2026",
+      "socioEcoSummary": "Pemetaan wilayah Kecamatan Membalong (Kabupaten Belitung) mengacu pada Roadmap Modernisasi Infrastruktur Sosial & Balai Produktif 2027–2031: masyarakat lokal membutuhkan penguatan kapasitas pada pilar Pendidikan & Vokasi dengan potensi sumber daya lokal yang belum tergarap optimal.",
+      "stakeholders": "Pemerintah Daerah, Pemerintah Desa Ring-1, Koperasi/BUMDes, Pokdakan, Tokoh Masyarakat di Kecamatan Membalong",
+      "needsAssessment": "Sesuai arah strategis \"Roadmap Modernisasi Infrastruktur Sosial & Balai Produktif 2027–2031\", warga Kecamatan Membalong memerlukan program pendidikan & vokasi berupa pendampingan teknis, penguatan kelembagaan, dan sarana pendukung prioritas.",
+      "priorityScore": 81,
+      "recommendedPilar": "Pendidikan & Vokasi",
+      "roadmapId": "rm-1796367991329",
+      "createdAt": "2026-12-04",
+      "createdBy": "Budi Santoso"
+    }
+  ],
+  "programs": [
+    {
+      "id": "prg-ppm-1796368444652",
+      "code": "PPM-PRG-2026-01",
+      "title": "Pelatihan Vokasi Literasi Digital & Perpustakaan Desa — Kecamatan Membalong",
+      "pilar": "Pendidikan & Vokasi",
+      "activitySummary": "Pelaksanaan program pelatihan vokasi literasi digital & perpustakaan desa di Kecamatan Membalong (Kabupaten Belitung) berdasarkan hasil Social Mapping SM-2026-01 meliputi pendampingan teknis, pengadaan sarana pendukung, serta penguatan kelembagaan kelompok sasaran selama 4 bulan.",
+      "region": "Kabupaten Belitung",
+      "locationDetail": "Kecamatan Membalong, Kabupaten Belitung",
+      "startDate": "2026-12-17",
+      "endDate": "2027-04-17",
+      "budgetRkap": 300000000,
+      "targetKpi": "Minimal 75 penerima manfaat terlibat aktif dan minimal 80% peserta lulus uji kompetensi.",
+      "targetBeneficiaries": 75,
+      "criteria": "Memiliki ruang praktik memadai dan komitmen pendampingan pascapelatihan.",
+      "mechanism": "Pengajuan Terbuka",
+      "status": "Dipublikasikan",
+      "createdAt": "2026-12-04 14:14:04",
+      "createdBy": "Budi Santoso",
+      "versionNo": "v1.0",
+      "history": [
+        {
+          "id": "hist-1796368444652",
+          "stage": "Disusun (BP)",
+          "decision": "Draft v1.0",
+          "actorName": "Budi Santoso",
+          "note": "Rancangan program PPM dibuat.",
+          "actedAt": "2026-12-04 14:14:04",
+          "timestampMs": 1796368444652,
+          "tone": "slate"
+        },
+        {
+          "id": "hist-1796368768624",
+          "stage": "Diajukan Review",
+          "decision": "Kirim Review Substansi",
+          "actorName": "Budi Santoso",
+          "note": "KPI & RKAP lengkap; diajukan ke tahap Review Substansi.",
+          "actedAt": "2026-12-04 14:19:28",
+          "timestampMs": 1796368768624,
+          "tone": "slate"
+        },
+        {
+          "id": "hist-1796368976080",
+          "stage": "Review Substansi",
+          "decision": "Disetujui",
+          "actorName": "Dian Pratama",
+          "note": "Selaras dengan roadmap, kebutuhan wilayah, kelayakan implementasi, anggaran, KPI, dan mitigasi risiko.",
+          "actedAt": "2026-12-04 14:22:56",
+          "timestampMs": 1796368976080,
+          "tone": "emerald"
+        },
+        {
+          "id": "hist-1796369066546",
+          "stage": "Review Kadiv",
+          "decision": "Disetujui",
+          "actorName": "Hendri Wijaya",
+          "note": "Rancangan program, RKAP, dan KPI sesuai. Diteruskan ke Direksi/Komite.",
+          "actedAt": "2026-12-04 14:24:26",
+          "timestampMs": 1796369066546,
+          "tone": "emerald"
+        },
+        {
+          "id": "hist-1796369125603",
+          "stage": "Persetujuan Direksi",
+          "decision": "Disetujui",
+          "actorName": "Ir. Rahmat Hidayat",
+          "note": "Program dan anggaran RKAP disetujui. Siap dipublikasikan ke Implementasi.",
+          "actedAt": "2026-12-04 14:25:25",
+          "timestampMs": 1796369125603,
+          "tone": "emerald"
+        },
+        {
+          "id": "hist-1796369200928",
+          "stage": "Publikasi",
+          "decision": "Dipublikasikan",
+          "actorName": "Siti Rahmawati",
+          "note": "Program aktif di Implementasi → PPM & Portal Pemohon.",
+          "actedAt": "2026-12-04 14:26:40",
+          "timestampMs": 1796369200928,
+          "tone": "emerald"
+        }
+      ],
+      "roadmapId": "rm-1796367991329",
+      "socialMappingId": "sm-1796368094935",
+      "socialMappingIds": [
+        "sm-1796368094935"
+      ],
+      "tocInput": "Alokasi anggaran RKAP (ditetapkan di menu RKAP), pendamping lapangan, serta sarana produksi/pelatihan.",
+      "tocOutput": "Terlaksana 4 bulan pendampingan untuk 75 penerima manfaat di Kecamatan Membalong.",
+      "tocOutcome": "Penerima manfaat mampu mengelola kegiatan secara mandiri sehingga minimal 80% peserta lulus uji kompetensi.",
+      "tocImpact": "Meningkatnya kesejahteraan dan ketahanan sosial-ekonomi masyarakat Ring 1 Kabupaten Belitung.",
+      "assumptions": "Pemerintah desa dan kelompok masyarakat berkomitmen aktif mengikuti pendampingan penuh.",
+      "risks": "Cuaca ekstrem atau fluktuasi harga bahan baku; dimitigasi dengan jadwal fleksibel dan pendampingan berkala.",
+      "publishedBy": "Siti Rahmawati",
+      "publishedAt": "2026-12-04 14:26:40"
+    }
+  ],
+  "rkapItems": [
+    {
+      "id": "rkap-1796368695929",
+      "code": "RKAP-2026-01",
+      "fiscalYear": "2026",
+      "versionNo": "v1.0",
+      "programId": "prg-ppm-1796368444652",
+      "programTitle": "Pelatihan Vokasi Literasi Digital & Perpustakaan Desa — Kecamatan Membalong",
+      "pilar": "Pendidikan & Vokasi",
+      "region": "Kabupaten Belitung",
+      "unitBidang": "Bidang Implementasi PPM & Sosial",
+      "quarterPlan": "TW I – TW III",
+      "allocatedBudget": 300000000,
+      "activityBreakdown": "Alokasi anggaran untuk \"Pelatihan Vokasi Literasi Digital & Perpustakaan Desa — Kecamatan Membalong\" (Kabupaten Belitung): 40% sarana/prasarana utama, 35% pelatihan & pendampingan teknis, 15% penguatan kelembagaan, 10% monitoring & evaluasi.",
+      "revisionNote": "Usulan awal alokasi anggaran RKAP program.",
+      "status": "Draft",
+      "updatedAt": "2026-12-04",
+      "updatedBy": "Budi Santoso"
+    }
+  ],
+  "kpiItems": [
+    {
+      "id": "kpi-1796368701395",
+      "code": "KPI-2026-01",
+      "programId": "prg-ppm-1796368444652",
+      "programTitle": "Pelatihan Vokasi Literasi Digital & Perpustakaan Desa — Kecamatan Membalong",
+      "indicatorName": "Unit Usaha / Sarana Produktif Beroperasi Mandiri",
+      "definition": "Jumlah unit usaha atau sarana sosial yang beroperasi aktif minimal 6 bulan pascaserah terima.",
+      "unit": "Unit",
+      "baseline": "0 Unit",
+      "target": "4 Unit",
+      "period": "Tahun Buku 2026",
+      "dataSource": "Laporan Progres Bulanan Mitra, Berita Acara Monitoring, & Evaluasi Akhir",
+      "createdAt": "2026-12-04",
+      "createdBy": "Budi Santoso"
+    }
+  ],
+  "cases": [
+    {
+      "id": "ppm-case-1796369537395",
+      "ticketNo": "PPM-2026-230",
+      "programId": "prg-ppm-1796368444652",
+      "programTitle": "Pelatihan Vokasi Literasi Digital & Perpustakaan Desa — Kecamatan Membalong",
+      "ownerUsername": "pemohon",
+      "partnerName": "Kelompok Nelayan Pesisir Belinyu",
+      "assignmentMode": "Pengajuan Pemohon",
+      "title": "Implementasi Lapangan Pelatihan Vokasi Literasi Digital & Perpustakaan Desa — Kecamatan Membalong",
+      "region": "Kabupaten Belitung",
+      "locationDetail": "Kecamatan Membalong, Kabupaten Belitung",
+      "requestedAmount": 255000000,
+      "beneficiaryCount": 64,
+      "summary": "Warga di Kecamatan Membalong, Kabupaten Belitung membutuhkan dukungan sarana, pendampingan teknis, dan penguatan kelembagaan agar potensi lokal pada pilar Pendidikan & Vokasi dapat berkembang optimal. — Tujuan: Meningkatkan kapasitas dan kemandirian 64 penerima manfaat melalui pelaksanaan pelatihan vokasi literasi digital & perpustakaan desa — kecamatan membalong.",
+      "submittedAt": "2026-12-04",
+      "stage": 5,
+      "status": "Disetujui — Pelaksanaan",
+      "reviewerNote": "Pencairan Termin 1 (Uang Muka / Awal) (Rp 32.000.000) berhasil via ERP/Bank (ERP-TRF-PPM-2026-230-T1). Program resmi berjalan — Pemohon dapat melapor progres & Petugas Lapangan melakukan monitoring.",
+      "proposalDetail": {
+        "applicantType": "Kelompok Masyarakat",
+        "identity": {
+          "organizationName": "Kelompok Nelayan Pesisir Belinyu",
+          "picName": "Kelompok Nelayan Pesisir Belinyu",
+          "address": "Desa Gunung Muda, Belinyu",
+          "contact": "081234567890",
+          "legalityNumber": "1901051408860099"
+        },
+        "organizationProfile": {
+          "experienceYears": "4 tahun aktif di masyarakat",
+          "structureSummary": "Ketua, Sekretaris, Bendahara, serta 3 Koordinator Bidang Lapangan.",
+          "trackRecord": "Berpengalaman mengelola kegiatan swadaya masyarakat dan kemitraan desa di Kabupaten Belitung.",
+          "dynamicAnswers": [
+            {
+              "label": "Jumlah Anggota Aktif Kelompok",
+              "value": "35 orang anggota aktif"
+            },
+            {
+              "label": "Keterangan Pengakuan / Domisili Desa",
+              "value": "Terdaftar di Desa Gunung Muda sejak 2022"
+            }
+          ]
+        },
+        "activityPlan": {
+          "problemStatement": "Warga di Kecamatan Membalong, Kabupaten Belitung membutuhkan dukungan sarana, pendampingan teknis, dan penguatan kelembagaan agar potensi lokal pada pilar Pendidikan & Vokasi dapat berkembang optimal.",
+          "objective": "Meningkatkan kapasitas dan kemandirian 64 penerima manfaat melalui pelaksanaan pelatihan vokasi literasi digital & perpustakaan desa — kecamatan membalong.",
+          "activityForm": "Pelatihan teknis terapan, pengadaan sarana pendukung kegiatan, pendampingan berkala, dan pelaporan capaian bulanan.",
+          "scheduleStart": "2026-12-17",
+          "scheduleEnd": "2027-04-17"
+        },
+        "budgetPlan": {
+          "requestedAmount": 255000000,
+          "selfContribution": 26000000,
+          "costBreakdown": "45% pengadaan sarana/prasarana utama, 30% pelatihan & pendampingan teknis, 15% operasional kegiatan & bahan praktik, 10% dokumentasi & pelaporan LPJ."
+        },
+        "targetAndBenefit": {
+          "targetGroup": "Masyarakat dan anggota kelompok binaan di Kecamatan Membalong, Kabupaten Belitung",
+          "expectedChange": "Meningkatnya keterampilan, produktivitas, dan keberlanjutan aktivitas warga secara mandiri.",
+          "outputOutcome": "Terlaksana seluruh tahapan kegiatan bagi 64 penerima manfaat dengan dokumentasi dan capaian terukur.",
+          "verifiableIndicators": "Minimal 75 penerima manfaat terlibat aktif dan minimal 80% peserta lulus uji kompetensi."
+        }
+      },
+      "documents": [
+        {
+          "id": "pdoc-dummy-1796369474532-1",
+          "label": "Proposal Kegiatan PPM",
+          "fileName": "dummy.pdf",
+          "sizeLabel": "1 KB",
+          "uploadedAt": "2026-12-04",
+          "url": "/dummy.pdf"
+        },
+        {
+          "id": "pdoc-dummy-1796369474532-2",
+          "label": "KTP Penanggung Jawab & Pengurus",
+          "fileName": "dummy.pdf",
+          "sizeLabel": "1 KB",
+          "uploadedAt": "2026-12-04",
+          "url": "/dummy.pdf"
+        }
+      ],
+      "history": [
+        {
+          "id": "chist-1796369537395",
+          "stage": "Pengajuan Proposal",
+          "decision": "Terregistrasi",
+          "actorName": "Kelompok Nelayan Pesisir Belinyu",
+          "note": "Proposal PPM-2026-230 diajukan sebesar Rp 255.000.000 untuk 64 penerima manfaat.",
+          "actedAt": "2026-12-04 14:32:17",
+          "timestampMs": 1796369537395,
+          "tone": "slate"
+        },
+        {
+          "id": "chist-1796370412583",
+          "stage": "Verifikasi Administrasi",
+          "decision": "Lolos Administrasi",
+          "actorName": "Siti Rahmawati",
+          "note": "Administrasi lengkap, identitas & rekam jejak valid, bebas duplikasi.",
+          "tone": "emerald",
+          "actedAt": "2026-12-04 14:46:52",
+          "timestampMs": 1796370412583
+        },
+        {
+          "id": "chist-1796370735253",
+          "stage": "Penilaian / Scoring",
+          "decision": "Skor 86/100",
+          "actorName": "Dian Pratama",
+          "note": "Skor penilaian 86/100, rekomendasi pagu Rp 255.000.000.",
+          "tone": "emerald",
+          "actedAt": "2026-12-04 14:52:15",
+          "timestampMs": 1796370735253
+        },
+        {
+          "id": "chist-1796370821493",
+          "stage": "Review Kepala Divisi",
+          "decision": "Tugaskan Survei",
+          "actorName": "Hendri Wijaya",
+          "note": "Skor & rekomendasi sesuai. Ditugaskan ke Petugas Lapangan untuk Survei & BA Survey.",
+          "tone": "emerald",
+          "actedAt": "2026-12-04 14:53:41",
+          "timestampMs": 1796370821493
+        },
+        {
+          "id": "chist-1796370979057",
+          "stage": "Survei Lapangan & BA Survey",
+          "decision": "Layak (91/100)",
+          "actorName": "Rizal Pratama",
+          "note": "BA-SURVEY/PPM-2026-230 — Hasil verifikasi lapangan di Kecamatan Membalong, Kabupaten Belitung, Kabupaten Belitung: kebutuhan riil tervalidasi, jumlah penerima manfaat sesuai (64 orang), dan layak direkomendasikan.",
+          "actedAt": "2026-12-04 14:56:19",
+          "timestampMs": 1796370979057,
+          "tone": "emerald"
+        },
+        {
+          "id": "chist-1796371157217",
+          "stage": "Keputusan Komite",
+          "decision": "Disetujui",
+          "actorName": "Drs. Agus Setiawan",
+          "note": "Berita Acara Keputusan Komite: Disetujui (Rp 64.000.000).",
+          "tone": "emerald",
+          "actedAt": "2026-12-04 14:59:17",
+          "timestampMs": 1796371157217
+        },
+        {
+          "id": "chist-1796371245089",
+          "stage": "Persetujuan Akhir",
+          "decision": "Disetujui",
+          "actorName": "Ir. Rahmat Hidayat",
+          "note": "Berita Acara Keputusan Komite: Disetujui (Rp 64.000.000).",
+          "tone": "emerald",
+          "actedAt": "2026-12-04 15:00:45",
+          "timestampMs": 1796371245089
+        },
+        {
+          "id": "chist-1796371614921",
+          "stage": "Perjanjian & Pencairan",
+          "decision": "Menunggu E-Sign",
+          "actorName": "Siti Rahmawati",
+          "note": "Dokumen SPK / Perjanjian Kerja Sama (SPK/PPM-2026-230) berhasil diterbitkan untuk tanda tangan E-Sign Direksi & Pemohon.",
+          "actedAt": "2026-12-04 15:06:54",
+          "timestampMs": 1796371614921,
+          "tone": "emerald"
+        },
+        {
+          "id": "chist-1796371689164",
+          "stage": "Perjanjian & Pencairan",
+          "decision": "Menunggu E-Sign Pemohon",
+          "actorName": "Ir. Rahmat Hidayat",
+          "note": "Dokumen SPK/PPM-2026-230 berhasil ditandatangani melalui E-Sign Direksi (ESIGN-DIR-689164).",
+          "actedAt": "2026-12-04 15:08:09",
+          "timestampMs": 1796371689164,
+          "tone": "emerald"
+        },
+        {
+          "id": "chist-1796371838619",
+          "stage": "Perjanjian & Pencairan",
+          "decision": "Disetujui — Pelaksanaan",
+          "actorName": "Siti Rahmawati",
+          "note": "Termin 1 (Uang Muka / Awal) sebesar Rp 32.000.000 berhasil dicairkan (ERP-TRF-PPM-2026-230-T1).",
+          "actedAt": "2026-12-04 15:10:38",
+          "timestampMs": 1796371838619,
+          "tone": "emerald"
+        }
+      ],
+      "requirements": [
+        {
+          "id": "preq-1796369537395-0",
+          "name": "Proposal Kegiatan PPM",
+          "instruction": "Dokumen pendukung (Kelompok Masyarakat).",
+          "status": "Menunggu Pemeriksaan",
+          "fileName": "dummy.pdf",
+          "url": "/dummy.pdf",
+          "uploadedAt": "2026-12-04"
+        },
+        {
+          "id": "preq-1796369537395-1",
+          "name": "KTP Penanggung Jawab & Pengurus",
+          "instruction": "Dokumen pendukung (Kelompok Masyarakat).",
+          "status": "Menunggu Pemeriksaan",
+          "fileName": "dummy.pdf",
+          "url": "/dummy.pdf",
+          "uploadedAt": "2026-12-04"
+        }
+      ],
+      "fieldVerification": {
+        "officerName": "Rizal Pratama",
+        "verifiedAt": "2026-12-04",
+        "baSurveyNo": "BA-SURVEY/PPM-2026-230",
+        "applicantType": "Kelompok Masyarakat",
+        "surveyTimestamp": "2026-12-04 14:55 WIB",
+        "needMatch": true,
+        "locationMatch": true,
+        "beneficiaryMatch": true,
+        "dynamicAssessment": [
+          {
+            "label": "Keaktifan Pengurus & Anggota di Lokasi",
+            "value": "38 dari 42 anggota hadir & aktif berkegiatan"
+          },
+          {
+            "label": "Kesiapan Lahan / Tempat Kegiatan",
+            "value": "Lahan milik bersama desa siap pakai, akses jalan baik"
+          }
+        ],
+        "intervieweeName": "Kelompok Nelayan Pesisir Belinyu",
+        "intervieweeRole": "Penanggung Jawab Lapangan",
+        "interviewSummary": "Berdasarkan wawancara di Kecamatan Membalong, Kabupaten Belitung, calon penerima manfaat siap melaksanakan kegiatan, memiliki komitmen swadaya, serta lokasi sesuai rencana usulan.",
+        "baselineInitial": "Kondisi awal di Kecamatan Membalong, Kabupaten Belitung: 64 warga sasaran belum memiliki sarana pendukung memadai dan membutuhkan pendampingan teknis.",
+        "feasibilityScore": 91,
+        "recommendation": "Layak",
+        "findings": "Hasil verifikasi lapangan di Kecamatan Membalong, Kabupaten Belitung, Kabupaten Belitung: kebutuhan riil tervalidasi, jumlah penerima manfaat sesuai (64 orang), dan layak direkomendasikan.",
+        "supportDocFileName": "dummy.pdf",
+        "supportDocUrl": "/dummy.pdf"
+      },
+      "assessment": {
+        "completenessOk": true,
+        "score": 86,
+        "criteriaScores": [
+          {
+            "label": "Keselarasan Program, Wilayah & Kebutuhan",
+            "score": 86
+          },
+          {
+            "label": "Potensi Dampak, Sinergi & Inklusivitas",
+            "score": 84
+          },
+          {
+            "label": "Kelayakan Anggaran, Risiko & Kepatuhan",
+            "score": 88
+          }
+        ],
+        "decision": "Disetujui",
+        "approvedAmount": 64000000,
+        "approverName": "Ir. Rahmat Hidayat",
+        "decidedAt": "2026-12-04 15:00:45",
+        "committeeNote": "Berita Acara Keputusan Komite: Disetujui (Rp 64.000.000)."
+      },
+      "progressReports": [],
+      "monitoringVisits": [],
+      "lpj": null,
+      "evaluation": null,
+      "adminCheck": {
+        "checkedBy": "Siti Rahmawati",
+        "checkedAt": "2026-12-04 14:46:52",
+        "adminComplete": true,
+        "identityValid": true,
+        "noDuplication": true,
+        "note": "Administrasi lengkap, identitas & rekam jejak valid, bebas duplikasi."
+      },
+      "implementationReview": {
+        "officerName": "Dian Pratama",
+        "score": 86,
+        "criteriaScores": [
+          {
+            "label": "Keselarasan Program, Wilayah & Kebutuhan",
+            "score": 86
+          },
+          {
+            "label": "Potensi Dampak, Sinergi & Inklusivitas",
+            "score": 84
+          },
+          {
+            "label": "Kelayakan Anggaran, Risiko & Kepatuhan",
+            "score": 88
+          }
+        ],
+        "recommendedAmount": 255000000,
+        "note": "Skor penilaian 86/100, rekomendasi pagu Rp 255.000.000.",
+        "reviewedAt": "2026-12-04 14:52:15"
+      },
+      "kadivCaseReview": {
+        "actorName": "Hendri Wijaya",
+        "decision": "Disetujui",
+        "note": "Skor & rekomendasi sesuai. Ditugaskan ke Petugas Lapangan untuk Survei & BA Survey.",
+        "actedAt": "2026-12-04 14:53:41"
+      },
+      "committeeDecision": {
+        "decidedBy": "Drs. Agus Setiawan",
+        "decidedAt": "2026-12-04 14:59:17",
+        "decision": "Disetujui",
+        "recommendedAmount": 64000000,
+        "note": "Berita Acara Keputusan Komite: Disetujui (Rp 64.000.000)."
+      },
+      "agreement": {
+        "docType": "SPK / Perjanjian Kerja Sama",
+        "agreementNo": "SPK/PPM-2026-230",
+        "scopeAndObligations": "Pelaksanaan kegiatan \"Implementasi Lapangan Pelatihan Vokasi Literasi Digital & Perpustakaan Desa — Kecamatan Membalong\" di Kecamatan Membalong, Kabupaten Belitung, Kabupaten Belitung untuk 64 penerima manfaat sesuai proposal dan RAB yang disetujui.",
+        "reportingTerms": "Mitra wajib menyampaikan laporan progres berkala beserta dokumentasi, memfasilitasi kunjungan monitoring PT Timah Tbk, dan mengirim LPJ serta BAST setelah kegiatan selesai.",
+        "preparedBy": "Siti Rahmawati",
+        "preparedAt": "2026-12-04",
+        "direksiSign": {
+          "signerName": "Ir. Rahmat Hidayat",
+          "signedAt": "2026-12-04",
+          "esignCode": "ESIGN-DIR-689164"
+        },
+        "applicantSign": {
+          "signerName": "Kelompok Nelayan Pesisir Belinyu",
+          "signedAt": "2026-12-04",
+          "esignCode": "ESIGN-PMH-757946"
+        },
+        "tranches": [
+          {
+            "id": "tranche-1796371614921-1",
+            "termNumber": 1,
+            "label": "Termin 1 (Uang Muka / Awal)",
+            "percentage": 50,
+            "amount": 32000000,
+            "milestoneCondition": "Perjanjian E-Sign lengkap (Direksi & Pemohon) dan dokumentasi terpenuhi.",
+            "status": "Dicairkan",
+            "disbursedAt": "2026-12-04",
+            "erpReference": "ERP-TRF-PPM-2026-230-T1",
+            "verificationNote": "Dokumen kerja sama E-Sign lengkap & persyaratan administrasi pencairan terpenuhi.",
+            "processedBy": "Siti Rahmawati"
+          },
+          {
+            "id": "tranche-1796371614921-2",
+            "termNumber": 2,
+            "label": "Termin 2 (Pelunasan / Akhir)",
+            "percentage": 30,
+            "amount": 19200000,
+            "milestoneCondition": "Output/realisasi kegiatan terverifikasi >= 80% sesuai milestone perjanjian.",
+            "status": "Menunggu"
+          },
+          {
+            "id": "tranche-1796371614921-3",
+            "termNumber": 3,
+            "label": "Termin 3",
+            "percentage": 20,
+            "amount": 12800000,
+            "milestoneCondition": "Verifikasi realisasi/output sesuai milestone perjanjian.",
+            "status": "Menunggu"
+          }
+        ]
+      },
+      "disbursement": {
+        "processedBy": "Siti Rahmawati",
+        "processedAt": "2026-12-04",
+        "agreementNo": "SPK/PPM-2026-230",
+        "disbursedAmount": 32000000,
+        "note": "Termin 1 (Uang Muka / Awal) dicairkan via ERP/Bank (ERP-TRF-PPM-2026-230-T1). Total dicairkan: Rp 32.000.000."
+      }
+    }
+  ]
 }

@@ -243,7 +243,7 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
 
   const renderSidebarNav = () => (
     <nav aria-label="Menu Utama Web Admin" className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-      {ADMIN_NAV_GROUPS.map((grp) => {
+      {ADMIN_NAV_GROUPS.filter((grp) => grp.id === 'utama' || grp.id === 'siklus').map((grp) => {
         const items = ADMIN_MENUS.filter((m) => m.group === grp.id);
         return (
           <div key={grp.id} className="space-y-1">

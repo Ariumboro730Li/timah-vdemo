@@ -925,145 +925,159 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
           </div>
         )}
 
-        {/* Detail Perencanaan Program */}
-        <div className="bg-white border border-slate-200/90 rounded-xl p-6 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
-            <div>
-              <div className="text-sm font-medium text-slate-500">
-                {activeProgram.code} · {activeProgram.pilar} · {activeProgram.mechanism}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Kiri: Detail Perencanaan Program */}
+          <div className="lg:col-span-4 lg:sticky lg:top-5 bg-white border border-slate-200/90 rounded-xl p-5 space-y-4">
+            <div className="space-y-2.5 border-b border-slate-200 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-medium text-slate-500">
+                  {activeProgram.code} · {activeProgram.pilar} · {activeProgram.mechanism}
+                </div>
+                <StatusBadge value={activeProgram.status} />
               </div>
-              <h2 className="mt-1 text-xl font-bold text-slate-950">{activeProgram.title}</h2>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <StatusBadge value={activeProgram.status} />
+              <h2 className="text-lg font-bold text-slate-950 leading-snug">
+                {activeProgram.title}
+              </h2>
               {canManageImplementation && (
                 <button
                   type="button"
                   onClick={() => setShowAssignForm((v) => !v)}
-                  className="px-4 py-2 rounded-lg bg-[#0B1F33] hover:bg-[#132F4C] text-white text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="w-full px-3.5 py-2 rounded-lg bg-[#0B1F33] hover:bg-[#132F4C] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <UserPlus className="w-4 h-4" />
                   <span>{showAssignForm ? 'Tutup Form' : 'Tetapkan Mitra Langsung'}</span>
                 </button>
               )}
             </div>
+
+            <p className="text-sm text-slate-700 leading-relaxed">{activeProgram.activitySummary}</p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-3 text-sm bg-[#FAFAF8] border border-slate-200 rounded-lg p-3.5">
+              <div>
+                <span className="text-xs text-slate-500 block">Anggaran RKAP</span>
+                <span className="font-bold text-slate-950">
+                  {formatRupiahFull(activeProgram.budgetRkap)}
+                </span>
+              </div>
+              <div>
+                <span className="text-xs text-slate-500 block">Target Penerima</span>
+                <span className="font-semibold text-slate-950">
+                  {activeProgram.targetBeneficiaries.toLocaleString('id-ID')} orang
+                </span>
+              </div>
+              <div className="sm:col-span-2 pt-2 border-t border-slate-200">
+                <span className="text-xs text-slate-500 block">Lokasi &amp; Jadwal</span>
+                <span className="font-medium text-slate-900">
+                  {activeProgram.locationDetail}, {activeProgram.region} ({activeProgram.startDate}{' '}
+                  s.d. {activeProgram.endDate})
+                </span>
+              </div>
+              <div className="sm:col-span-2 pt-2 border-t border-slate-200">
+                <span className="text-xs text-slate-500 block">Target / KPI</span>
+                <span className="font-medium text-slate-900">{activeProgram.targetKpi}</span>
+              </div>
+              <div className="sm:col-span-2 pt-2 border-t border-slate-200 text-slate-700">
+                <span className="font-semibold text-slate-900">Kriteria Mitra:</span>{' '}
+                {activeProgram.criteria}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5">
+              {[
+                {
+                  label: 'Pengajuan',
+                  value: String(metrics.totalSubmitted),
+                  note: 'Proposal masuk & penetapan mitra'
+                },
+                {
+                  label: 'Proses',
+                  value: String(metrics.inVerification),
+                  note: 'Verifikasi berkas, survei, & persetujuan'
+                },
+                {
+                  label: 'Diterima',
+                  value: String(metrics.accepted),
+                  note: 'Disetujui, berjalan, atau selesai'
+                }
+              ].map((s) => (
+                <div
+                  key={s.label}
+                  title={s.note}
+                  className="bg-[#FAFAF8] border border-slate-200/90 rounded-lg px-3 py-2.5"
+                >
+                  <div className="text-xs font-medium text-slate-500">{s.label}</div>
+                  <div className="mt-1 text-xl font-bold tracking-tight text-slate-950 tabular-nums">
+                    {s.value}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {showAssignForm && canManageImplementation && (
+              <form
+                onSubmit={handleDirectAssign}
+                className="border-t border-slate-200 pt-4 space-y-3 text-sm"
+              >
+                <div className="text-base font-semibold text-slate-950">
+                  Penetapan Mitra Langsung
+                </div>
+                <div className="grid grid-cols-1 gap-2.5">
+                  <input
+                    type="text"
+                    value={assignPartnerName}
+                    onChange={(e) => setAssignPartnerName(e.target.value)}
+                    placeholder="Nama Mitra / Kelompok"
+                    className="rounded-lg border border-slate-300 px-3 py-2"
+                  />
+                  <input
+                    type="text"
+                    value={assignUsername}
+                    onChange={(e) => setAssignUsername(e.target.value)}
+                    placeholder="Username Portal Pemohon (mis. pemohon)"
+                    className="rounded-lg border border-slate-300 px-3 py-2"
+                  />
+                  <input
+                    type="text"
+                    value={assignTitle}
+                    onChange={(e) => setAssignTitle(e.target.value)}
+                    placeholder="Judul Kegiatan Pelaksanaan"
+                    className="rounded-lg border border-slate-300 px-3 py-2"
+                  />
+                  <RupiahInput
+                    value={assignAmount}
+                    onValueChange={setAssignAmount}
+                    placeholder="Alokasi Anggaran"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                  />
+                  <IntegerInput
+                    value={assignBeneficiaries}
+                    onValueChange={setAssignBeneficiaries}
+                    placeholder="Jumlah Penerima Manfaat"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowAssignForm(false)}
+                    className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="px-4 py-2 rounded-lg bg-[#0B1F33] text-white font-semibold cursor-pointer"
+                  >
+                    Simpan Penetapan
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
 
-          <p className="text-sm text-slate-700 leading-relaxed">{activeProgram.activitySummary}</p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm bg-[#FAFAF8] border border-slate-200 rounded-lg p-4">
-            <div>
-              <span className="text-slate-500 block">Lokasi & Jadwal</span>
-              <span className="font-medium text-slate-900">
-                {activeProgram.locationDetail}, {activeProgram.region} ({activeProgram.startDate}{' '}
-                s.d. {activeProgram.endDate})
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-500 block">Anggaran RKAP</span>
-              <span className="font-bold text-slate-950">
-                {formatRupiahFull(activeProgram.budgetRkap)}
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-500 block">Target Penerima Manfaat</span>
-              <span className="font-semibold text-slate-950">
-                {activeProgram.targetBeneficiaries.toLocaleString('id-ID')} orang
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-500 block">Target / KPI</span>
-              <span className="font-medium text-slate-900">{activeProgram.targetKpi}</span>
-            </div>
-            <div className="sm:col-span-2 lg:col-span-4 pt-2 border-t border-slate-200 text-slate-700">
-              <span className="font-semibold text-slate-900">Kriteria Mitra:</span>{' '}
-              {activeProgram.criteria}
-            </div>
-          </div>
-
-          <StatStrip
-            stats={[
-              {
-                label: 'Pengajuan',
-                value: String(metrics.totalSubmitted),
-                note: 'Proposal masuk & penetapan mitra'
-              },
-              {
-                label: 'Proses',
-                value: String(metrics.inVerification),
-                note: 'Verifikasi berkas, survei, & persetujuan'
-              },
-              {
-                label: 'Diterima',
-                value: String(metrics.accepted),
-                note: 'Disetujui, berjalan, atau selesai'
-              }
-            ]}
-          />
-
-          {showAssignForm && canManageImplementation && (
-            <form
-              onSubmit={handleDirectAssign}
-              className="border-t border-slate-200 pt-5 space-y-3 text-sm"
-            >
-              <div className="text-base font-semibold text-slate-950">Penetapan Mitra Langsung</div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <input
-                  type="text"
-                  value={assignPartnerName}
-                  onChange={(e) => setAssignPartnerName(e.target.value)}
-                  placeholder="Nama Mitra / Kelompok"
-                  className="rounded-lg border border-slate-300 px-3 py-2"
-                />
-                <input
-                  type="text"
-                  value={assignUsername}
-                  onChange={(e) => setAssignUsername(e.target.value)}
-                  placeholder="Username Portal Pemohon (mis. pemohon)"
-                  className="rounded-lg border border-slate-300 px-3 py-2"
-                />
-                <input
-                  type="text"
-                  value={assignTitle}
-                  onChange={(e) => setAssignTitle(e.target.value)}
-                  placeholder="Judul Kegiatan Pelaksanaan"
-                  className="md:col-span-2 rounded-lg border border-slate-300 px-3 py-2"
-                />
-                <RupiahInput
-                  value={assignAmount}
-                  onValueChange={setAssignAmount}
-                  placeholder="Alokasi Anggaran"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
-                />
-                <IntegerInput
-                  value={assignBeneficiaries}
-                  onValueChange={setAssignBeneficiaries}
-                  placeholder="Jumlah Penerima Manfaat"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
-                />
-              </div>
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAssignForm(false)}
-                  className="px-4 py-2 rounded-lg border border-slate-300 bg-white cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-5 py-2 rounded-lg bg-[#0B1F33] text-white font-semibold cursor-pointer"
-                >
-                  Simpan Penetapan Mitra
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-
-        {/* Tabel Pengajuan untuk Program Ini */}
-        <div className="bg-white border border-slate-200/90 rounded-xl overflow-hidden">
+          {/* Kanan: Tabel Pengajuan untuk Program Ini */}
+          <div className="lg:col-span-8 min-w-0 bg-white border border-slate-200/90 rounded-xl overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-950">
@@ -1141,9 +1155,7 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
                     <th className="py-3 px-4 font-semibold">No. Tiket</th>
                     <th className="py-3 px-4 font-semibold">Judul Pengajuan</th>
                     <th className="py-3 px-4 font-semibold">Pemohon / Mitra</th>
-                    <th className="py-3 px-4 font-semibold text-right">Dana Diajukan</th>
-                    <th className="py-3 px-4 font-semibold text-right">Penerima</th>
-                    <th className="py-3 px-4 font-semibold">Status</th>
+                    <th className="py-3 px-4 font-semibold">Dana, Penerima &amp; Status</th>
                     <th className="py-3 px-4 font-semibold text-right">Aksi</th>
                   </tr>
                 </thead>
@@ -1163,14 +1175,27 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
                           {item.proposalDetail?.applicantType || item.assignmentMode}
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-right font-semibold text-slate-950 tabular-nums whitespace-nowrap">
-                        {formatRupiahFull(item.requestedAmount)}
-                      </td>
-                      <td className="py-3.5 px-4 text-right text-slate-800 tabular-nums whitespace-nowrap">
-                        {item.beneficiaryCount.toLocaleString('id-ID')} orang
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <StatusBadge value={getEffectiveCaseStatus(item)} />
+                      <td className="py-3.5 px-4 whitespace-nowrap space-y-1.5">
+                        <div>
+                          <StatusBadge value={getEffectiveCaseStatus(item)} />
+                        </div>
+                        <div className="tabular-nums text-xs space-y-0.5">
+                          <div className="font-semibold text-slate-950">
+                            Diajukan: {formatRupiahFull(item.requestedAmount)}
+                          </div>
+                          {item.status === 'Ditolak' ? (
+                            <div className="font-medium text-rose-600">Ditolak</div>
+                          ) : (item.assessment?.approvedAmount || 0) > 0 ? (
+                            <div className="font-medium text-emerald-700">
+                              Disetujui: {formatRupiahFull(item.assessment?.approvedAmount || 0)}
+                            </div>
+                          ) : (
+                            <div className="text-slate-400">Menunggu persetujuan</div>
+                          )}
+                          <div className="text-slate-600">
+                            {item.beneficiaryCount.toLocaleString('id-ID')} penerima
+                          </div>
+                        </div>
                       </td>
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         <button
@@ -1187,6 +1212,7 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
               </table>
             </div>
           )}
+          </div>
         </div>
 
         {activeCase && (

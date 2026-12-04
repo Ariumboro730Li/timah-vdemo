@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertCircle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Eye, EyeOff, Sparkles } from 'lucide-react';
 import {
   ActiveSession,
   ApplicantCategory,
@@ -40,6 +40,149 @@ export const ApplicantRegisterPage: React.FC<ApplicantRegisterPageProps> = ({
 
   const cleanNik = nik.replace(/\D/g, '');
   const cleanUsername = username.trim().toLowerCase();
+
+  const handleFillDummyApplicant = () => {
+    const suffix = String(Math.floor(10 + Math.random() * 90));
+    const nikTail = String(Math.floor(100000000000 + Math.random() * 899999999999));
+
+    const templates: Record<
+      ApplicantCategory,
+      { username: string; fullName: string; email: string; region: string }[]
+    > = {
+      Perorangan: [
+        {
+          username: `hendra.bangka.${suffix}`,
+          fullName: 'Hendra Wijaya',
+          email: `hendra.wijaya${suffix}@mail.id`,
+          region: 'Kabupaten Bangka'
+        },
+        {
+          username: `siti.peternak.${suffix}`,
+          fullName: 'Siti Aminah',
+          email: `siti.aminah${suffix}@mail.id`,
+          region: 'Kabupaten Bangka Tengah'
+        },
+        {
+          username: `rizky.nelayan.${suffix}`,
+          fullName: 'Rizky Saputra',
+          email: `rizky.saputra${suffix}@mail.id`,
+          region: 'Kabupaten Bangka Selatan'
+        },
+        {
+          username: `agus.pangan.${suffix}`,
+          fullName: 'Agus Setiawan',
+          email: `agus.setiawan${suffix}@mail.id`,
+          region: 'Kabupaten Belitung'
+        }
+      ],
+      'Kelompok Masyarakat': [
+        {
+          username: `ternak.koba.${suffix}`,
+          fullName: 'Kelompok Ternak Kambing Etawa Koba',
+          email: `ternak.koba${suffix}@mail.id`,
+          region: 'Kabupaten Bangka Tengah'
+        },
+        {
+          username: `tani.pangan.${suffix}`,
+          fullName: 'Kelompok Tani Pangan Lestari Mendo Barat',
+          email: `tani.mendobarat${suffix}@mail.id`,
+          region: 'Kabupaten Bangka'
+        },
+        {
+          username: `mina.toboali.${suffix}`,
+          fullName: 'Pokdakan Mina Bahari Toboali',
+          email: `mina.toboali${suffix}@mail.id`,
+          region: 'Kabupaten Bangka Selatan'
+        },
+        {
+          username: `ayam.jebus.${suffix}`,
+          fullName: 'Kelompok Ternak Ayam Kampung Mandiri Jebus',
+          email: `ternak.jebus${suffix}@mail.id`,
+          region: 'Kabupaten Bangka Barat'
+        },
+        {
+          username: `kwt.manggar.${suffix}`,
+          fullName: 'Kelompok Wanita Tani Pengolah Pangan Manggar',
+          email: `kwt.manggar${suffix}@mail.id`,
+          region: 'Kabupaten Belitung Timur'
+        },
+        {
+          username: `nelayan.kurau.${suffix}`,
+          fullName: 'Kelompok Nelayan Tangkap Batu Kurau',
+          email: `nelayan.kurau${suffix}@mail.id`,
+          region: 'Kabupaten Bangka Tengah'
+        }
+      ],
+      'Lembaga / Koperasi': [
+        {
+          username: `kop.pangan.${suffix}`,
+          fullName: 'Koperasi Produsen Pangan Sejahtera Sungailiat',
+          email: `koperasi.pangan${suffix}@mail.id`,
+          region: 'Kabupaten Bangka'
+        },
+        {
+          username: `kop.ternak.${suffix}`,
+          fullName: 'Koperasi Peternak Sapi & Pakan Air Gegas',
+          email: `koperasi.airgegas${suffix}@mail.id`,
+          region: 'Kabupaten Bangka Selatan'
+        },
+        {
+          username: `kop.nelayan.${suffix}`,
+          fullName: 'Koperasi Nelayan Maju Bersama Tanjungpandan',
+          email: `koperasi.tanjungpandan${suffix}@mail.id`,
+          region: 'Kabupaten Belitung'
+        },
+        {
+          username: `bumdes.mentok.${suffix}`,
+          fullName: 'BUMDes Lumbung Pangan Desa Mentok',
+          email: `bumdes.mentok${suffix}@mail.id`,
+          region: 'Kabupaten Bangka Barat'
+        }
+      ],
+      'Pelaku UMKM': [
+        {
+          username: `umkm.kerupuk.${suffix}`,
+          fullName: 'UMKM Kerupuk Ikan & Terasi Pangkalbalam',
+          email: `umkm.pangkalbalam${suffix}@mail.id`,
+          region: 'Kota Pangkalpinang'
+        },
+        {
+          username: `umkm.telur.${suffix}`,
+          fullName: 'UMKM Peternakan Puyuh & Telur Asin Koba',
+          email: `umkm.puyuhkoba${suffix}@mail.id`,
+          region: 'Kabupaten Bangka Tengah'
+        },
+        {
+          username: `umkm.sagu.${suffix}`,
+          fullName: 'UMKM Olahan Tepung Sagu & Mie Belitung',
+          email: `umkm.sagubelitung${suffix}@mail.id`,
+          region: 'Kabupaten Belitung'
+        },
+        {
+          username: `umkm.abon.${suffix}`,
+          fullName: 'UMKM Abon Ikan & Sambal Lingkung Karimun',
+          email: `umkm.abonkarimun${suffix}@mail.id`,
+          region: 'Kabupaten Karimun (Kepulauan Riau)'
+        }
+      ]
+    };
+
+    const pool = templates[category];
+    const candidates = pool.filter((item) => item.fullName !== fullName);
+    const list = candidates.length > 0 ? candidates : pool;
+    const sample = list[Math.floor(Math.random() * list.length)];
+
+    setUsername(sample.username);
+    setFullName(sample.fullName);
+    setNik(`1901${nikTail}`);
+    setPhone(`081271${suffix}${Math.floor(10000 + Math.random() * 89999)}`);
+    setEmail(sample.email);
+    setRegion(sample.region);
+    setPassword('Pemohon123!');
+    setConfirmPassword('Pemohon123!');
+    setAgreed(true);
+    setError('');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -164,14 +307,26 @@ export const ApplicantRegisterPage: React.FC<ApplicantRegisterPageProps> = ({
         </div>
 
         <div className="w-full max-w-xl mx-auto my-8">
-          <div className="space-y-1.5">
-            <span className="uppercase tracking-widest text-sky-800 font-semibold text-[14px]">
-              Pendaftaran Akun Baru
-            </span>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-950">Daftar sebagai Pemohon</h1>
-            <p className="text-slate-600">
-              Lengkapi identitas penanggung jawab atau lembaga Anda di bawah ini.
-            </p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1.5">
+              <span className="uppercase tracking-widest text-sky-800 font-semibold text-[14px]">
+                Pendaftaran Akun Baru
+              </span>
+              <h1 className="text-3xl font-bold tracking-tight text-slate-950">
+                Daftar sebagai Pemohon
+              </h1>
+              <p className="text-slate-600">
+                Lengkapi identitas penanggung jawab atau lembaga Anda di bawah ini.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleFillDummyApplicant}
+              className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-900 inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+            >
+              <Sparkles className="w-4 h-4 text-sky-700" />
+              <span>Isi Data Dummy</span>
+            </button>
           </div>
 
           <form onSubmit={handleSubmit} className="mt-7 space-y-5" noValidate>
