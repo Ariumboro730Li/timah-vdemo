@@ -43,7 +43,8 @@ const GREEN_TOKENS = [
   'terserap penuh',
   'sesuai rencana',
   'layak penuh',
-  'berlaku'
+  'berlaku',
+  'pencairan termin'
 ];
 
 const AMBER_TOKENS = [
@@ -66,7 +67,9 @@ const AMBER_TOKENS = [
   'onboarding',
   'penilaian',
   'diperlukan',
-  'komite'
+  'komite',
+  'evaluasi',
+  'revisi'
 ];
 
 const RED_TOKENS = ['merah', 'macet', 'blacklist', 'daftar hitam', 'ditolak', 'gugur', 'restrukturisasi'];

@@ -9,10 +9,18 @@ export type SubmissionStatus =
   | 'Menunggu E-Sign Direksi'
   | 'Menunggu E-Sign Pemohon'
   | 'Siap Pencairan Termin 1'
+  | 'Pencairan Termin 1'
+  | 'Pencairan Termin 2'
+  | 'Pencairan Termin 3'
+  | 'Menunggu Verifikasi Termin 2'
+  | 'Menunggu Verifikasi Termin 3'
+  | 'Monitoring Pelaksanaan'
+  | 'Evaluasi & LPJ'
   | 'Disetujui'
   | 'Layak Bersyarat'
   | 'Ditolak'
-  | 'Selesai';
+  | 'Selesai'
+  | (string & {});
 
 export interface SubmissionTimelineItem {
   step: string;
@@ -54,8 +62,11 @@ export interface ProgressReportItem {
   id: string;
   reportedAt: string;
   reportPeriod?: string;
+  termNumber?: number;
+  termLabel?: string;
   percent: number;
   activitySummary: string;
+  beneficiaryAttended?: string;
   challenges?: string;
   nextPlan?: string;
   spentAmount: number;
@@ -63,8 +74,16 @@ export interface ProgressReportItem {
   evidenceUrl?: string;
   photoGeotag?: string;
   photoTimestamp?: string;
+  attendanceFileName?: string;
+  attendanceUrl?: string;
+  transactionProofFileName?: string;
+  transactionProofUrl?: string;
   supportDocFileName?: string;
   supportDocUrl?: string;
+  reviewStatus?: 'Menunggu Persetujuan' | 'Disetujui' | 'Perlu Revisi';
+  reviewedBy?: string;
+  reviewedAt?: string;
+  reviewNote?: string;
 }
 
 export interface LpjExpenseItem {
@@ -89,7 +108,13 @@ export interface LpjReport {
   bastUrl?: string;
   finalDocFileName?: string;
   finalDocUrl?: string;
-  verificationStatus: 'Terkirim — Menunggu Pemeriksaan' | 'Terverifikasi';
+  verificationStatus: 'Terkirim — Menunggu Pemeriksaan' | 'Perlu Revisi' | 'Terverifikasi';
+  implementationCheckedBy?: string;
+  implementationCheckedAt?: string;
+  implementationNote?: string;
+  kadivReviewedBy?: string;
+  kadivReviewedAt?: string;
+  kadivReviewNote?: string;
 }
 
 export interface PemohonSubmission {
@@ -118,8 +143,29 @@ export interface PemohonSubmission {
   documents: SubmissionDocument[];
   requirements: SubmissionRequirement[];
   selectionResult?: SelectionResult;
+  tranches?: {
+    id: string;
+    termNumber: number;
+    label: string;
+    percentage: number;
+    amount: number;
+    milestoneCondition: string;
+    status: 'Menunggu' | 'Menunggu Verifikasi' | 'Dicairkan';
+    disbursedAt?: string;
+    erpReference?: string;
+    verificationRequestedAt?: string;
+    verificationRequestNote?: string;
+  }[];
+  disbursedAmount?: number;
   progressReports: ProgressReportItem[];
   lpjReport: LpjReport | null;
+  evaluation?: {
+    kpiStatus?: 'Tercapai' | 'Tercapai Sebagian' | 'Belum Tercapai';
+    fieldVerifiedBy?: string;
+    fieldVerifiedAt?: string;
+    evaluatedBy?: string;
+    evaluatedAt?: string;
+  };
 }
 
 export interface PemohonSnapshotData {

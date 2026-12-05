@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { CheckCircle2, FileText, PenTool, Plus, Trash2, Upload } from 'lucide-react';
 import { uploadPemohonDocument } from '../../lib/pemohonApi';
+import { formatTrancheLabel } from '../../lib/ppmApi';
 import { PpmAgreement, PpmCase, PpmPaymentTranche } from '../../types/ppm';
+import { PlanningFormModal } from './AdminPlanningStagesPanel';
 import { formatRupiahFull, StatusBadge } from './AdminPrimitives';
 
 interface AdminPpmAgreementPanelProps {
@@ -64,10 +66,18 @@ export const AdminPpmAgreementPanel: React.FC<AdminPpmAgreementPanelProps> = ({
     }
   ]);
 
-  // Input pencairan per termin
+  // Input pencairan per termin & popup konfirmasi / berhasil
   const [erpRefs, setErpRefs] = useState<Record<string, string>>({});
   const [milestoneNotes, setMilestoneNotes] = useState<Record<string, string>>({});
   const [localError, setLocalError] = useState<string | null>(null);
+  const [disburseModalTranche, setDisburseModalTranche] = useState<PpmPaymentTranche | null>(null);
+  const [disburseModalStep, setDisburseModalStep] = useState<'confirm' | 'success'>('confirm');
+  const [disburseSuccessInfo, setDisburseSuccessInfo] = useState<{
+    label: string;
+    amount: number;
+    refNo: string;
+    note: string;
+  } | null>(null);
 
   const totalDraftPct = draftTranches.reduce((sum, t) => sum + (Number(t.percentage) || 0), 0);
 
@@ -87,22 +97,30 @@ export const AdminPpmAgreementPanel: React.FC<AdminPpmAgreementPanelProps> = ({
     }
   };
 
+  const relabelRows = (rows: DraftTrancheRow[]): DraftTrancheRow[] =>
+    rows.map((row, idx) => ({
+      ...row,
+      label: formatTrancheLabel(row.label, idx + 1, rows.length)
+    }));
+
   const handleAddTrancheRow = () => {
-    const nextNum = draftTranches.length + 1;
-    setDraftTranches((prev) => [
-      ...prev,
-      {
-        id: `tr-${Date.now()}`,
-        label: `Termin ${nextNum}`,
-        percentage: '0',
-        milestoneCondition: 'Verifikasi realisasi/output sesuai milestone perjanjian.'
-      }
-    ]);
+    setDraftTranches((prev) => {
+      const nextNum = prev.length + 1;
+      return relabelRows([
+        ...prev,
+        {
+          id: `tr-${Date.now()}`,
+          label: `Termin ${nextNum}`,
+          percentage: '0',
+          milestoneCondition: 'Verifikasi realisasi/output sesuai milestone perjanjian.'
+        }
+      ]);
+    });
   };
 
   const handleRemoveTrancheRow = (id: string) => {
     if (draftTranches.length <= 1) return;
-    setDraftTranches((prev) => prev.filter((t) => t.id !== id));
+    setDraftTranches((prev) => relabelRows(prev.filter((t) => t.id !== id)));
   };
 
   const handlePublishAgreement = async (e: React.FormEvent) => {
@@ -123,7 +141,7 @@ export const AdminPpmAgreementPanel: React.FC<AdminPpmAgreementPanelProps> = ({
       return {
         id: `tranche-${Date.now()}-${idx + 1}`,
         termNumber: idx + 1,
-        label: row.label.trim() || `Termin ${idx + 1}`,
+        label: formatTrancheLabel(row.label, idx + 1, draftTranches.length),
         percentage: pct,
         amount,
         milestoneCondition: row.milestoneCondition.trim() || 'Sesuai ketentuan perjanjian.',
@@ -187,36 +205,57 @@ export const AdminPpmAgreementPanel: React.FC<AdminPpmAgreementPanelProps> = ({
     );
   };
 
-  const handleDisburseTranche = async (tranche: PpmPaymentTranche) => {
+  const getResolvedRefNo = (tranche: PpmPaymentTranche) =>
+    (erpRefs[tranche.id] || '').trim() || `ERP-TRF-${targetCase.ticketNo}-T${tranche.termNumber}`;
+
+  const getResolvedVerifNote = (tranche: PpmPaymentTranche) =>
+    (milestoneNotes[tranche.id] || '').trim() ||
+    (tranche.termNumber === 1
+      ? 'Dokumen kerja sama E-Sign lengkap & persyaratan administrasi pencairan terpenuhi.'
+      : 'Realisasi/output terverifikasi sesuai milestone perjanjian.');
+
+  const openDisburseConfirmModal = (tranche: PpmPaymentTranche) => {
     if (!agreement) return;
     setLocalError(null);
-    const refNo = (erpRefs[tranche.id] || '').trim() || `ERP-TRF-${targetCase.ticketNo}-T${tranche.termNumber}`;
-    const verifNote = (milestoneNotes[tranche.id] || '').trim();
+    setDisburseSuccessInfo(null);
+    setDisburseModalStep('confirm');
+    setDisburseModalTranche(tranche);
+  };
 
-    if (tranche.termNumber > 1 && !verifNote) {
-      setLocalError(
-        `Isi catatan verifikasi output/realisasi milestone untuk pencairan ${tranche.label}.`
-      );
-      return;
-    }
+  const closeDisburseModal = () => {
+    if (saving) return;
+    setDisburseModalTranche(null);
+    setDisburseSuccessInfo(null);
+    setDisburseModalStep('confirm');
+  };
+
+  const handleConfirmDisburseTranche = async () => {
+    if (!agreement || !disburseModalTranche) return;
+    const tranche = disburseModalTranche;
+    setLocalError(null);
+    const refNo = getResolvedRefNo(tranche);
+    const resolvedNote = getResolvedVerifNote(tranche);
+    const displayLabel = formatTrancheLabel(
+      tranche.label,
+      tranche.termNumber,
+      agreement.tranches.length
+    );
 
     const today = new Date().toISOString().slice(0, 10);
 
     await onUpdateCase(
       (c) => {
         if (!c.agreement) return c;
+        const totalTranches = c.agreement.tranches.length;
         const nextTranches = c.agreement.tranches.map((t) =>
           t.id === tranche.id
             ? {
                 ...t,
+                label: formatTrancheLabel(t.label, t.termNumber, totalTranches),
                 status: 'Dicairkan' as const,
                 disbursedAt: today,
                 erpReference: refNo,
-                verificationNote:
-                  verifNote ||
-                  (tranche.termNumber === 1
-                    ? 'Dokumen kerja sama E-Sign lengkap & persyaratan administrasi pencairan terpenuhi.'
-                    : 'Realisasi/output terverifikasi sesuai milestone perjanjian.'),
+                verificationNote: resolvedNote,
                 processedBy: actorName
               }
             : t
@@ -245,16 +284,24 @@ export const AdminPpmAgreementPanel: React.FC<AdminPpmAgreementPanelProps> = ({
             processedAt: today,
             agreementNo: c.agreement.agreementNo,
             disbursedAmount: totalDisbursed,
-            note: `${tranche.label} dicairkan via ERP/Bank (${refNo}). Total dicairkan: ${formatRupiahFull(totalDisbursed)}.`
+            note: `${displayLabel} dicairkan via ERP/Bank (${refNo}). Total dicairkan: ${formatRupiahFull(totalDisbursed)}.`
           },
           reviewerNote:
             tranche.termNumber === 1
-              ? `Pencairan ${tranche.label} (${formatRupiahFull(tranche.amount)}) berhasil via ERP/Bank (${refNo}). Program resmi berjalan — Pemohon dapat melapor progres & Petugas Lapangan melakukan monitoring.`
-              : `Pencairan ${tranche.label} (${formatRupiahFull(tranche.amount)}) berhasil diverifikasi milestone & dicairkan (${refNo}).`
+              ? `Pencairan ${displayLabel} (${formatRupiahFull(tranche.amount)}) berhasil via ERP/Bank (${refNo}). Program resmi berjalan — Pemohon dapat melapor progres & Petugas Lapangan melakukan monitoring.`
+              : `Pencairan ${displayLabel} (${formatRupiahFull(tranche.amount)}) berhasil diverifikasi milestone & dicairkan (${refNo}).`
         };
       },
-      `${tranche.label} sebesar ${formatRupiahFull(tranche.amount)} berhasil dicairkan (${refNo}).`
+      `${displayLabel} sebesar ${formatRupiahFull(tranche.amount)} berhasil dicairkan (${refNo}).`
     );
+
+    setDisburseSuccessInfo({
+      label: displayLabel,
+      amount: tranche.amount,
+      refNo,
+      note: resolvedNote
+    });
+    setDisburseModalStep('success');
   };
 
   // =========================================================================
@@ -612,7 +659,12 @@ export const AdminPpmAgreementPanel: React.FC<AdminPpmAgreementPanelProps> = ({
             const prevDisbursed =
               idx === 0 ? true : agreement.tranches[idx - 1].status === 'Dicairkan';
             const canDisburseNow =
-              canImplement && bothSigned && tranche.status === 'Menunggu' && prevDisbursed;
+              canImplement &&
+              bothSigned &&
+              prevDisbursed &&
+              (tranche.termNumber === 1
+                ? tranche.status === 'Menunggu'
+                : tranche.status === 'Menunggu Verifikasi');
 
             return (
               <div
@@ -622,7 +674,8 @@ export const AdminPpmAgreementPanel: React.FC<AdminPpmAgreementPanelProps> = ({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="font-semibold text-slate-950">
-                      {tranche.label} ({tranche.percentage}%) —{' '}
+                      {formatTrancheLabel(tranche.label, tranche.termNumber, agreement.tranches.length)}{' '}
+                      ({tranche.percentage}%) —{' '}
                       <span className="tabular-nums">{formatRupiahFull(tranche.amount)}</span>
                     </div>
                     <div className="text-slate-600">Syarat/Milestone: {tranche.milestoneCondition}</div>
@@ -647,13 +700,35 @@ export const AdminPpmAgreementPanel: React.FC<AdminPpmAgreementPanelProps> = ({
                   </p>
                 ) : !prevDisbursed ? (
                   <p className="text-slate-500">Menunggu pencairan termin sebelumnya.</p>
+                ) : tranche.termNumber > 1 && tranche.status === 'Menunggu' ? (
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-700 space-y-1">
+                    <div className="font-medium text-slate-900">
+                      Menunggu Pengajuan Verifikasi Termin {tranche.termNumber} dari Pemohon
+                    </div>
+                    <p className="text-slate-600">
+                      Pemohon wajib melaksanakan kegiatan dan melaporkan progres serta bukti
+                      pelaksanaan melalui <strong>Portal Pemohon → Progres &amp; LPJ</strong>{' '}
+                      sebelum mengajukan verifikasi Termin {tranche.termNumber}.
+                    </p>
+                  </div>
                 ) : canDisburseNow ? (
                   <div className="space-y-2.5 pt-2 border-t border-slate-100">
                     {tranche.termNumber > 1 && (
-                      <div className="rounded-lg bg-slate-50 px-3 py-2 text-slate-700">
-                        Data verifikasi lapangan saat ini: Progres Pemohon{' '}
-                        <strong>{latestApplicantProgress}%</strong> · Monitoring Petugas Lapangan{' '}
-                        <strong>{latestOfficerProgress}%</strong>.
+                      <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-amber-950 space-y-1">
+                        <div className="font-semibold">
+                          Pengajuan Verifikasi Termin {tranche.termNumber} Diterima (
+                          {tranche.verificationRequestedAt || 'Hari ini'})
+                        </div>
+                        <div>
+                          Progres Pemohon: <strong>{latestApplicantProgress}%</strong> · Monitoring
+                          Petugas Lapangan: <strong>{latestOfficerProgress}%</strong> · Laporan
+                          Tercatat: <strong>{targetCase.progressReports.length} laporan</strong>.
+                        </div>
+                        {tranche.verificationRequestNote && (
+                          <div className="text-slate-700">
+                            Catatan Pemohon: {tranche.verificationRequestNote}
+                          </div>
+                        )}
                       </div>
                     )}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -675,7 +750,7 @@ export const AdminPpmAgreementPanel: React.FC<AdminPpmAgreementPanelProps> = ({
                         placeholder={
                           tranche.termNumber === 1
                             ? 'Catatan kelengkapan dokumentasi pencairan (opsional)'
-                            : 'Catatan verifikasi output/realisasi milestone (wajib)'
+                            : 'Catatan verifikasi output/realisasi milestone (opsional)'
                         }
                         className="rounded-lg border border-slate-300 px-3 py-2"
                       />
@@ -684,12 +759,19 @@ export const AdminPpmAgreementPanel: React.FC<AdminPpmAgreementPanelProps> = ({
                       <button
                         type="button"
                         disabled={saving}
-                        onClick={() => handleDisburseTranche(tranche)}
+                        onClick={() => openDisburseConfirmModal(tranche)}
                         className="px-4 py-2 rounded-lg bg-[#0B1F33] hover:bg-[#132F4C] text-white font-semibold cursor-pointer"
                       >
-                        {tranche.termNumber === 1
-                          ? `Cairkan ${tranche.label} (ERP/Bank)`
-                          : `Verifikasi Milestone & Cairkan ${tranche.label}`}
+                        {(() => {
+                          const btnLabel = formatTrancheLabel(
+                            tranche.label,
+                            tranche.termNumber,
+                            agreement.tranches.length
+                          );
+                          return tranche.termNumber === 1
+                            ? `Cairkan ${btnLabel} (ERP/Bank)`
+                            : `Verifikasi Milestone & Cairkan ${btnLabel}`;
+                        })()}
                       </button>
                     </div>
                   </div>
@@ -704,6 +786,118 @@ export const AdminPpmAgreementPanel: React.FC<AdminPpmAgreementPanelProps> = ({
           })}
         </div>
       </div>
+
+      {/* Popup Konfirmasi & Pesan Berhasil Pencairan Termin */}
+      <PlanningFormModal
+        open={Boolean(disburseModalTranche)}
+        maxWidthClass="max-w-lg"
+        title={
+          disburseModalStep === 'success'
+            ? 'Pencairan Termin Berhasil'
+            : `Konfirmasi Pencairan ${
+                disburseModalTranche
+                  ? formatTrancheLabel(
+                      disburseModalTranche.label,
+                      disburseModalTranche.termNumber,
+                      agreement.tranches.length
+                    )
+                  : ''
+              }`
+        }
+        onClose={closeDisburseModal}
+      >
+        {disburseModalTranche && disburseModalStep === 'confirm' && (
+          <div className="space-y-4 text-sm">
+            <p className="text-slate-700 leading-relaxed">
+              Pastikan data verifikasi dan referensi transfer sudah sesuai. Apakah Anda yakin ingin
+              mencairkan dana termin ini melalui ERP/Bank?
+            </p>
+            <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Termin</span>
+                <span className="font-semibold text-slate-950 text-right">
+                  {formatTrancheLabel(
+                    disburseModalTranche.label,
+                    disburseModalTranche.termNumber,
+                    agreement.tranches.length
+                  )}{' '}
+                  ({disburseModalTranche.percentage}%)
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Nilai Pencairan</span>
+                <span className="font-bold text-emerald-800 text-base tabular-nums">
+                  {formatRupiahFull(disburseModalTranche.amount)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Mitra / Pemohon</span>
+                <span className="font-medium text-slate-900 text-right">
+                  {targetCase.partnerName}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Ref ERP/Bank</span>
+                <code className="font-semibold text-slate-900">
+                  {getResolvedRefNo(disburseModalTranche)}
+                </code>
+              </div>
+              <div className="pt-2 border-t border-slate-200">
+                <span className="text-xs text-slate-500 block mb-0.5">Catatan Verifikasi</span>
+                <span className="text-slate-700">
+                  {getResolvedVerifNote(disburseModalTranche)}
+                </span>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={closeDisburseModal}
+                className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleConfirmDisburseTranche}
+                className="px-4 py-2 rounded-lg bg-[#0B1F33] hover:bg-[#132F4C] text-white font-semibold cursor-pointer"
+              >
+                {saving ? 'Memproses Pencairan...' : 'Ya, Cairkan Termin'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {disburseModalStep === 'success' && disburseSuccessInfo && (
+          <div className="space-y-4 text-sm">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 text-emerald-700 flex-shrink-0 mt-0.5" />
+              <div className="space-y-1 text-emerald-950">
+                <div className="font-bold text-base">Pencairan Dana Berhasil Diproses</div>
+                <p className="leading-relaxed">
+                  <strong>{disburseSuccessInfo.label}</strong> sebesar{' '}
+                  <strong>{formatRupiahFull(disburseSuccessInfo.amount)}</strong> berhasil dicairkan
+                  melalui ERP/Bank (<code>{disburseSuccessInfo.refNo}</code>).
+                </p>
+                <p className="text-xs text-emerald-800 pt-1">
+                  Catatan: {disburseSuccessInfo.note}
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={closeDisburseModal}
+                className="px-5 py-2 rounded-lg bg-[#0B1F33] hover:bg-[#132F4C] text-white font-semibold cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        )}
+      </PlanningFormModal>
     </div>
   );
 };

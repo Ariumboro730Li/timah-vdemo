@@ -17,13 +17,14 @@ import {
   WifiOff
 } from 'lucide-react';
 import { ActiveSession } from '../lib/auth';
-import { fetchPpmFlow, savePpmFlow } from '../lib/ppmApi';
+import { fetchPpmFlow, mutatePpmFlow } from '../lib/ppmApi';
 import { getUrlParam, updateUrlParams } from '../lib/urlState';
 import { uploadPemohonDocument } from '../lib/pemohonApi';
 import { BrandMark } from '../components/BrandMark';
 import { FieldOfficerDeviceShell, PetugasViewportLayout } from '../components/FieldOfficerDeviceShell';
 import { formatRupiahCompact, formatRupiahFull, StatusBadge } from '../components/admin/AdminPrimitives';
 import { FieldMonitoringPanel } from '../components/petugas/FieldMonitoringPanel';
+import { FieldEvaluationPanel } from '../components/petugas/FieldEvaluationPanel';
 import { PpmApplicantType, PpmCase, PpmFlowSnapshot, PpmMonitoringVisit } from '../types/ppm';
 
 type OfficerTab = 'verifikasi' | 'monitoring' | 'evaluasi';
@@ -168,9 +169,6 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
   const [verifPhoto, setVerifPhoto] = useState<{ fileName: string; url: string } | null>(null);
   const [supportDoc, setSupportDoc] = useState<{ fileName: string; url: string } | null>(null);
 
-  // Form Verifikasi Akhir Lapangan (Tahap 6)
-  const [finalNote, setFinalNote] = useState('');
-
   const loadData = async () => {
     setLoading(true);
     try {
@@ -202,11 +200,34 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
     [flow]
   );
   const monitoringTasks = useMemo(
-    () => (flow?.cases || []).filter((c) => c.stage === 5),
+    () => (flow?.cases || []).filter((c) => c.stage === 5 && c.status !== 'Ditolak'),
+    [flow]
+  );
+  const monitoringHistoryTasks = useMemo(
+    () =>
+      (flow?.cases || []).filter(
+        (c) =>
+          c.stage >= 6 &&
+          c.status !== 'Ditolak' &&
+          (c.monitoringVisits.length > 0 ||
+            Boolean(c.agreement?.tranches?.some((t) => t.status === 'Dicairkan')))
+      ),
     [flow]
   );
   const evaluationTasks = useMemo(
-    () => (flow?.cases || []).filter((c) => c.stage === 6),
+    () =>
+      (flow?.cases || []).filter(
+        (c) => c.stage >= 6 && c.status !== 'Selesai' && !c.evaluation?.fieldVerifiedBy
+      ),
+    [flow]
+  );
+  const evaluatedHistoryTasks = useMemo(
+    () =>
+      (flow?.cases || []).filter(
+        (c) =>
+          (c.stage >= 6 || Boolean(c.evaluation)) &&
+          (c.status === 'Selesai' || Boolean(c.evaluation?.fieldVerifiedBy))
+      ),
     [flow]
   );
 
@@ -260,7 +281,6 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
       setRecommendation('Layak');
       setFindings('');
     }
-    setFinalNote(activeCase.evaluation?.fieldFinalNote || '');
   }, [activeCase?.id]);
 
   const handleCaptureSurveyGps = () => {
@@ -379,9 +399,9 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
         value: (dynamicAnswers[q.key] || '').trim()
       }));
 
-      const updated = await savePpmFlow({
-        ...flow,
-        cases: flow.cases.map((c) => {
+      const updated = await mutatePpmFlow((latest) => ({
+        ...latest,
+        cases: latest.cases.map((c) => {
           if (c.id !== activeCase.id) return c;
           const nowDate = new Date();
           const pad = (n: number) => String(n).padStart(2, '0');
@@ -433,7 +453,7 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
             reviewerNote: `Survei lapangan & BA Survey (${baSurveyNo.trim() || `BA-SURVEY/${c.ticketNo}`}) selesai oleh ${session.name} (${recommendation}, skor ${scoreNum}/100). Masuk pembahasan Komite Seleksi/Pendanaan.`
           };
         })
-      });
+      }));
       setFlow(updated);
       setVerifPhoto(null);
       setSupportDoc(null);
@@ -456,21 +476,64 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
     setSaving(true);
     setFeedback(null);
     try {
-      const updated = await savePpmFlow({
-        ...flow,
-        cases: flow.cases.map((c) =>
-          c.id !== activeCase.id
-            ? c
-            : {
-                ...c,
-                monitoringVisits: [visit, ...c.monitoringVisits]
+      const disbursedTranches = (activeCase.agreement?.tranches || []).filter(
+        (t) => t.status === 'Dicairkan'
+      );
+      const activeTermin = disbursedTranches[disbursedTranches.length - 1] || null;
+      const isEdit = activeCase.monitoringVisits.some((mv) => mv.id === visit.id);
+      const enrichedVisit: PpmMonitoringVisit = {
+        ...visit,
+        termNumber: visit.termNumber ?? activeTermin?.termNumber ?? 1,
+        termLabel: visit.termLabel ?? activeTermin?.label,
+        reviewStatus: 'Menunggu Persetujuan',
+        reviewedBy: undefined,
+        reviewedAt: undefined,
+        reviewNote: undefined
+      };
+      const updated = await mutatePpmFlow((latest) => ({
+        ...latest,
+        cases: latest.cases.map((c) => {
+          if (c.id !== activeCase.id) return c;
+          const existsInLatest = c.monitoringVisits.some((mv) => mv.id === enrichedVisit.id);
+          const nextVisits = existsInLatest
+            ? c.monitoringVisits.map((mv) => (mv.id === enrichedVisit.id ? enrichedVisit : mv))
+            : [enrichedVisit, ...c.monitoringVisits];
+          return {
+            ...c,
+            monitoringVisits: nextVisits,
+            reviewerNote: `Petugas Lapangan (${session.name}) ${
+              existsInLatest ? 'memperbarui' : 'mengirim'
+            } laporan monitoring ${enrichedVisit.baMonitoringNo || ''} (${
+              enrichedVisit.termLabel || 'Pelaksanaan'
+            }, progres ${enrichedVisit.physicalPercent}%). Menunggu pemeriksaan Bidang Implementasi.`,
+            history: [
+              ...(c.history || []),
+              {
+                id: `chist-${Date.now()}`,
+                stage: 'Monitoring Petugas Lapangan',
+                decision: existsInLatest
+                  ? 'Perubahan Laporan Monitoring'
+                  : 'Laporan Monitoring Masuk',
+                actorName: session.name,
+                note: `${enrichedVisit.baMonitoringNo || 'Monitoring'} (${
+                  enrichedVisit.termLabel || 'Pelaksanaan'
+                }) · Progres ${enrichedVisit.physicalPercent}% (${
+                  enrichedVisit.reportAlignment || 'Sesuai'
+                }).`,
+                actedAt: enrichedVisit.visitTimestamp || nowWibStamp(),
+                timestampMs: Date.now(),
+                tone: 'amber' as const
               }
-        )
-      });
+            ]
+          };
+        })
+      }));
       setFlow(updated);
       setFeedback({
         type: 'ok',
-        text: `Laporan monitoring & ${visit.baMonitoringNo || 'Berita Acara Monitoring'} (${visit.physicalPercent}%) berhasil disimpan dan terkirim ke PT Timah Tbk.`
+        text: `Laporan monitoring & ${enrichedVisit.baMonitoringNo || 'Berita Acara Monitoring'} (${enrichedVisit.physicalPercent}%) berhasil ${
+          isEdit ? 'diperbarui' : 'disimpan'
+        } dan terkirim ke Bidang Implementasi.`
       });
     } catch (err) {
       setFeedback({
@@ -482,10 +545,9 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
     }
   };
 
-  const handleSubmitFinalFieldCheck = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmitFinalFieldCheck = async (noteText: string) => {
     if (!flow || !activeCase) return;
-    if (!finalNote.trim()) {
+    if (!noteText.trim()) {
       setFeedback({ type: 'err', text: 'Tuliskan catatan verifikasi akhir lapangan.' });
       return;
     }
@@ -494,12 +556,14 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
     setFeedback(null);
     try {
       const linkedProgram = flow.programs.find((p) => p.id === activeCase.programId);
-      const updated = await savePpmFlow({
-        ...flow,
-        cases: flow.cases.map((c) => {
+      const stamp = nowWibStamp();
+      const updated = await mutatePpmFlow((latest) => ({
+        ...latest,
+        cases: latest.cases.map((c) => {
           if (c.id !== activeCase.id) return c;
           return {
             ...c,
+            reviewerNote: `Tim Lapangan (${session.name}) memverifikasi kondisi dan output aktual kegiatan untuk ${c.ticketNo}.`,
             evaluation: {
               targetKpi: linkedProgram?.targetKpi || c.evaluation?.targetKpi || 'Sesuai target program',
               actualAchievement: c.evaluation?.actualAchievement || '',
@@ -508,17 +572,30 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
               challengesSummary: c.evaluation?.challengesSummary || '',
               lessonsLearned: c.evaluation?.lessonsLearned || '',
               ...c.evaluation,
-              fieldFinalNote: finalNote.trim(),
+              fieldFinalNote: noteText.trim(),
               fieldVerifiedBy: session.name,
               fieldVerifiedAt: new Date().toISOString().slice(0, 10)
-            }
+            },
+            history: [
+              ...(c.history || []),
+              {
+                id: `chist-${Date.now()}`,
+                stage: 'Verifikasi Akhir Lapangan',
+                decision: 'Output Aktual Terverifikasi',
+                actorName: session.name,
+                note: noteText.trim(),
+                actedAt: stamp,
+                timestampMs: Date.now(),
+                tone: 'emerald' as const
+              }
+            ]
           };
         })
-      });
+      }));
       setFlow(updated);
       setFeedback({
         type: 'ok',
-        text: `Catatan verifikasi akhir lapangan untuk ${activeCase.ticketNo} berhasil dikirim ke tim evaluasi Internal.`
+        text: `Catatan verifikasi kondisi & output aktual untuk ${activeCase.ticketNo} berhasil dikirim ke tim evaluasi PT Timah Tbk.`
       });
     } catch (err) {
       setFeedback({
@@ -747,52 +824,96 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
                 </div>
               )}
 
-              {/* Riwayat Verifikasi yang Sudah Dikerjakan (khusus tab Verifikasi) */}
-              {activeTab === 'verifikasi' && verifiedHistoryTasks.length > 0 && (
-                <div className="space-y-2.5 pt-2">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
-                      Riwayat Sudah Diverifikasi ({verifiedHistoryTasks.length})
-                    </h2>
+              {/* Riwayat Tugas yang Sudah Dikerjakan (Verifikasi / Monitoring / Evaluasi) */}
+              {(() => {
+                const historyConfig =
+                  activeTab === 'verifikasi'
+                    ? {
+                        title: 'Riwayat Sudah Diverifikasi',
+                        items: verifiedHistoryTasks,
+                        getBadge: (item: PpmCase) =>
+                          `Sudah Diverifikasi · ${item.fieldVerification?.recommendation || 'Selesai'}`,
+                        getLeftMeta: (item: PpmCase) =>
+                          `${item.fieldVerification?.baSurveyNo || 'BA Survey'} · Skor ${item.fieldVerification?.feasibilityScore ?? '-'}/100`,
+                        getRightDate: (item: PpmCase) =>
+                          item.fieldVerification?.verifiedAt || item.submittedAt
+                      }
+                    : activeTab === 'monitoring'
+                    ? {
+                        title: 'Riwayat Sudah Dimonitoring',
+                        items: monitoringHistoryTasks,
+                        getBadge: (item: PpmCase) =>
+                          `Sudah Dimonitoring · ${item.monitoringVisits.length} Laporan`,
+                        getLeftMeta: (item: PpmCase) => {
+                          const v = item.monitoringVisits[0];
+                          return `${v?.baMonitoringNo || 'Monitoring Pelaksanaan'} · Fisik ${v?.physicalPercent ?? 100}%`;
+                        },
+                        getRightDate: (item: PpmCase) =>
+                          item.monitoringVisits[0]?.visitedAt || item.submittedAt
+                      }
+                    : {
+                        title: 'Riwayat Sudah Dievaluasi',
+                        items: evaluatedHistoryTasks,
+                        getBadge: (item: PpmCase) =>
+                          item.status === 'Selesai'
+                            ? `Sudah Dievaluasi · KPI ${item.evaluation?.kpiStatus || 'Tercapai'}`
+                            : 'Sudah Diverifikasi Akhir',
+                        getLeftMeta: (item: PpmCase) =>
+                          `${
+                            item.evaluation?.fieldVerifiedBy
+                              ? `Verifikasi ${item.evaluation.fieldVerifiedBy}`
+                              : 'Evaluasi Akhir'
+                          }${item.lpj ? ` · ${formatRupiahCompact(item.lpj.totalSpent)}` : ''}`,
+                        getRightDate: (item: PpmCase) =>
+                          item.evaluation?.fieldVerifiedAt ||
+                          item.evaluation?.evaluatedAt ||
+                          item.submittedAt
+                      };
+
+                if (historyConfig.items.length === 0) return null;
+                return (
+                  <div className="space-y-2.5 pt-2">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+                        {historyConfig.title} ({historyConfig.items.length})
+                      </h2>
+                    </div>
+                    <div className="space-y-2.5">
+                      {historyConfig.items.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedCaseId(item.id);
+                            updateUrlParams({ tab: activeTab, case: item.id });
+                            setFeedback(null);
+                          }}
+                          className="w-full text-left rounded-xl border border-emerald-200 bg-emerald-50/50 hover:border-emerald-400 p-4 transition-colors cursor-pointer space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-mono font-semibold text-slate-600">
+                              {item.ticketNo}
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-sm font-semibold">
+                              {historyConfig.getBadge(item)}
+                            </span>
+                          </div>
+                          <div className="text-base font-bold text-slate-950 leading-snug">
+                            {item.title}
+                          </div>
+                          <div className="text-sm text-slate-600 flex flex-wrap items-center justify-between gap-2">
+                            <span>{historyConfig.getLeftMeta(item)}</span>
+                            <span className="inline-flex items-center gap-1 font-semibold text-emerald-900">
+                              <span>{historyConfig.getRightDate(item)}</span>
+                              <ChevronRight className="w-4 h-4" />
+                            </span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="space-y-2.5">
-                    {verifiedHistoryTasks.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedCaseId(item.id);
-                          updateUrlParams({ tab: activeTab, case: item.id });
-                          setFeedback(null);
-                        }}
-                        className="w-full text-left rounded-xl border border-emerald-200 bg-emerald-50/50 hover:border-emerald-400 p-4 transition-colors cursor-pointer space-y-2"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-mono font-semibold text-slate-600">
-                            {item.ticketNo}
-                          </span>
-                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-sm font-semibold">
-                            Sudah Diverifikasi · {item.fieldVerification?.recommendation}
-                          </span>
-                        </div>
-                        <div className="text-base font-bold text-slate-950 leading-snug">
-                          {item.title}
-                        </div>
-                        <div className="text-sm text-slate-600 flex flex-wrap items-center justify-between gap-2">
-                          <span>
-                            {item.fieldVerification?.baSurveyNo || 'BA Survey'} · Skor{' '}
-                            {item.fieldVerification?.feasibilityScore}/100
-                          </span>
-                          <span className="inline-flex items-center gap-1 font-semibold text-emerald-900">
-                            <span>{item.fieldVerification?.verifiedAt}</span>
-                            <ChevronRight className="w-4 h-4" />
-                          </span>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+                );
+              })()}
             </div>
           ) : (
             /* HALAMAN DETAIL & FORM TUGAS TERPILIH */
@@ -1176,9 +1297,10 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
                     </form>
                   )}
 
-                  {/* FORM TAB 2: MONITORING LAPANGAN (7 BAGIAN + BERITA ACARA MONITORING) */}
+                  {/* FORM TAB 2: MONITORING LAPANGAN (LAPIS 2 TERMIN + LAPIS 3 LAPORAN) */}
                   {activeTab === 'monitoring' && (
                     <FieldMonitoringPanel
+                      key={activeCase.id}
                       activeCase={activeCase}
                       officerName={session.name}
                       isPhone={isPhone}
@@ -1187,55 +1309,14 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
                     />
                   )}
 
-                  {/* FORM TAB 3: EVALUASI AKHIR LAPANGAN */}
+                  {/* FORM TAB 3: EVALUASI AKHIR LAPANGAN (LAPIS 2 MENU + LAPIS 3 DETAIL/FORM) */}
                   {activeTab === 'evaluasi' && (
-                    <form
-                      onSubmit={handleSubmitFinalFieldCheck}
-                      className="bg-white rounded-xl border border-slate-200 p-4 space-y-4 text-sm"
-                    >
-                      {activeCase.lpj && (
-                        <div className="rounded-lg bg-slate-50 border border-slate-200 p-3.5 space-y-1">
-                          <div className="font-semibold text-slate-900">
-                            LPJ Mitra: {activeCase.lpj.lpjFileName}
-                          </div>
-                          <p className="text-slate-700">{activeCase.lpj.outcomeSummary}</p>
-                          <div className="text-slate-600">
-                            Realisasi: <strong>{formatRupiahFull(activeCase.lpj.totalSpent)}</strong>
-                          </div>
-                        </div>
-                      )}
-
-                      {activeCase.evaluation?.fieldVerifiedBy && (
-                        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 flex items-center gap-2 text-emerald-900">
-                          <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-                          <span>
-                            Terakhir diverifikasi oleh {activeCase.evaluation.fieldVerifiedBy} (
-                            {activeCase.evaluation.fieldVerifiedAt})
-                          </span>
-                        </div>
-                      )}
-
-                      <div>
-                        <label className="block font-medium text-slate-800 mb-1">
-                          Catatan Verifikasi Akhir & Kesesuaian Hasil di Lapangan *
-                        </label>
-                        <textarea
-                          rows={4}
-                          value={finalNote}
-                          onChange={(e) => setFinalNote(e.target.value)}
-                          placeholder="Pastikan hasil kegiatan benar-benar selesai, dimanfaatkan penerima manfaat, dan catat masukan untuk evaluasi PT Timah."
-                          className="w-full rounded-lg border border-slate-300 px-3 py-2"
-                        />
-                      </div>
-
-                      <button
-                        type="submit"
-                        disabled={saving}
-                        className="w-full py-2.5 rounded-lg bg-[#072924] hover:bg-[#0B3B34] disabled:opacity-60 text-white text-base font-semibold cursor-pointer"
-                      >
-                        {saving ? 'Mengirim...' : 'Kirim Verifikasi Akhir ke Tim Evaluasi'}
-                      </button>
-                    </form>
+                    <FieldEvaluationPanel
+                      key={activeCase.id}
+                      activeCase={activeCase}
+                      saving={saving}
+                      onSubmitFinalCheck={handleSubmitFinalFieldCheck}
+                    />
                   )}
               </div>
             </div>

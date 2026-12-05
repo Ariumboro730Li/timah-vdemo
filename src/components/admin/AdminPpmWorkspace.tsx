@@ -10,7 +10,7 @@ import {
   Search,
   UserPlus
 } from 'lucide-react';
-import { fetchPpmFlow, savePpmFlow } from '../../lib/ppmApi';
+import { fetchPpmFlow, mutatePpmFlow, savePpmFlow } from '../../lib/ppmApi';
 import { getUrlParam, updateUrlParams } from '../../lib/urlState';
 import { PPM_STAGE_LABELS, PpmCase, PpmFlowSnapshot, PpmProgramPlan } from '../../types/ppm';
 import { formatRupiahFull, StatStrip, StatusBadge } from './AdminPrimitives';
@@ -76,11 +76,19 @@ function matchesCaseActionTab(c: PpmCase, tab: CaseActionTab): boolean {
 function pickDefaultCaseTab(cases: PpmCase[], roleLower: string): CaseActionTab {
   if (roleLower.includes('super admin')) return 'all';
   if (roleLower.includes('reviewer')) {
-    return cases.some((c) => matchesCaseActionTab(c, 'scoring')) ? 'scoring' : 'all';
+    if (cases.some((c) => matchesCaseActionTab(c, 'scoring'))) return 'scoring';
+    if (cases.some((c) => c.status === 'Evaluasi & LPJ')) return 'evaluasi';
+    return 'all';
+  }
+  if (roleLower.includes('perencanaan')) {
+    return cases.some((c) => c.status === 'Evaluasi & LPJ') ? 'evaluasi' : 'all';
   }
   if (roleLower.includes('kepala divisi')) {
     if (cases.some((c) => matchesCaseActionTab(c, 'kadiv'))) return 'kadiv';
     if (cases.some((c) => matchesCaseActionTab(c, 'direksi'))) return 'direksi';
+    if (cases.some((c) => c.status === 'Evaluasi & LPJ' && Boolean(c.lpj) && !c.lpj?.kadivReviewedBy)) {
+      return 'evaluasi';
+    }
     return 'all';
   }
   if (roleLower.includes('direksi')) {
@@ -109,9 +117,16 @@ function pickDefaultCaseTab(cases: PpmCase[], roleLower: string): CaseActionTab 
           c.status === 'Proses Pencairan & SPK' ||
           (c.stage === 5 &&
             c.agreement &&
-            c.agreement.direksiSign &&
-            c.agreement.applicantSign &&
-            !c.agreement.tranches.some((t) => t.status === 'Dicairkan'))
+            ((c.agreement.direksiSign &&
+              c.agreement.applicantSign &&
+              !c.agreement.tranches.some((t) => t.status === 'Dicairkan')) ||
+              c.agreement.tranches.some((t) => t.status === 'Menunggu Verifikasi') ||
+              c.progressReports.some(
+                (pr) => !pr.reviewStatus || pr.reviewStatus === 'Menunggu Persetujuan'
+              ) ||
+              c.monitoringVisits.some(
+                (mv) => !mv.reviewStatus || mv.reviewStatus === 'Menunggu Persetujuan'
+              )))
       )
     ) {
       return 'pelaksanaan';
@@ -199,18 +214,292 @@ function getProgramCaseMetrics(cases: PpmCase[], programId: string) {
       c.status === 'Evaluasi & LPJ' ||
       c.status === 'Selesai'
   ).length;
-  return { list, totalSubmitted, inVerification, accepted };
+  const inExecution = list.filter(
+    (c) => c.stage >= 5 && c.status !== 'Selesai' && c.status !== 'Ditolak'
+  ).length;
+  const completed = list.filter((c) => c.status === 'Selesai').length;
+  const totalProgressReports = list.reduce((sum, c) => sum + c.progressReports.length, 0);
+  const totalMonitoringReports = list.reduce((sum, c) => sum + c.monitoringVisits.length, 0);
+  const totalLpjReports = list.filter((c) => Boolean(c.lpj)).length;
+  const pendingProgressReports = list.reduce(
+    (sum, c) =>
+      sum +
+      c.progressReports.filter(
+        (pr) => !pr.reviewStatus || pr.reviewStatus === 'Menunggu Persetujuan'
+      ).length,
+    0
+  );
+  const pendingMonitoringReports = list.reduce(
+    (sum, c) =>
+      sum +
+      c.monitoringVisits.filter(
+        (mv) => !mv.reviewStatus || mv.reviewStatus === 'Menunggu Persetujuan'
+      ).length,
+    0
+  );
+  const pendingTrancheVerifications = list.reduce(
+    (sum, c) =>
+      sum +
+      (c.agreement?.tranches.filter((t) => t.status === 'Menunggu Verifikasi').length || 0),
+    0
+  );
+  const pendingLpjVerifications = list.filter((c) => c.status === 'Evaluasi & LPJ').length;
+  const approvedProgressReports = list.reduce(
+    (sum, c) =>
+      sum + c.progressReports.filter((pr) => pr.reviewStatus === 'Disetujui').length,
+    0
+  );
+  const approvedMonitoringReports = list.reduce(
+    (sum, c) =>
+      sum + c.monitoringVisits.filter((mv) => mv.reviewStatus === 'Disetujui').length,
+    0
+  );
+  const approvedLpjReports = list.filter(
+    (c) => c.lpj?.verificationStatus === 'Terverifikasi' || c.status === 'Selesai'
+  ).length;
+  const approvedTerminReports = approvedProgressReports + approvedMonitoringReports;
+  const realizedBudget = list
+    .filter((c) => c.status !== 'Ditolak')
+    .reduce((sum, c) => {
+      const trancheDisbursed = (c.agreement?.tranches || [])
+        .filter((t) => t.status === 'Dicairkan')
+        .reduce((s, t) => s + t.amount, 0);
+      if (trancheDisbursed > 0) return sum + trancheDisbursed;
+      return sum + (c.disbursement?.disbursedAmount || 0);
+    }, 0);
+  return {
+    list,
+    totalSubmitted,
+    inVerification,
+    accepted,
+    inExecution,
+    completed,
+    realizedBudget,
+    totalProgressReports: totalProgressReports + totalMonitoringReports + totalLpjReports,
+    pendingProgressReports,
+    pendingMonitoringReports,
+    pendingTrancheVerifications,
+    pendingLpjVerifications,
+    approvedTerminReports,
+    approvedLpjReports
+  };
+}
+
+function countRolePendingVerification(cases: PpmCase[], roleLower: string): number {
+  const isSuperAdmin = roleLower.includes('super admin');
+  const isImplementasi = roleLower.includes('implementasi');
+  const isReviewer = roleLower.includes('reviewer');
+  const isKadiv = roleLower.includes('kepala divisi');
+  const isKomite = roleLower.includes('komite');
+  const isDireksi = roleLower.includes('direksi');
+
+  return cases.filter((c) => {
+    if (isSuperAdmin) {
+      return (
+        c.status === 'Pengajuan Masuk' ||
+        c.status === 'Pemeriksaan Administrasi' ||
+        c.status === 'Pemeriksaan Berkas' ||
+        c.status === 'Perlu Dilengkapi' ||
+        c.status === 'Scoring Proposal' ||
+        c.status === 'Penilaian Implementasi' ||
+        c.status === 'Review Kepala Divisi' ||
+        c.status === 'Survei Lapangan' ||
+        c.status === 'Verifikasi & Survei' ||
+        c.status === 'Keputusan Komite' ||
+        c.status === 'Layak Bersyarat' ||
+        c.status === 'Persetujuan Direksi' ||
+        c.status === 'Menunggu Persetujuan'
+      );
+    }
+    if (isImplementasi) {
+      return (
+        c.status === 'Pengajuan Masuk' ||
+        c.status === 'Pemeriksaan Administrasi' ||
+        c.status === 'Pemeriksaan Berkas'
+      );
+    }
+    if (isReviewer) {
+      return c.status === 'Scoring Proposal' || c.status === 'Penilaian Implementasi';
+    }
+    if (isKadiv) {
+      return (
+        c.status === 'Review Kepala Divisi' ||
+        c.status === 'Persetujuan Direksi' ||
+        c.status === 'Menunggu Persetujuan'
+      );
+    }
+    if (isKomite) {
+      return c.status === 'Keputusan Komite' || c.status === 'Layak Bersyarat';
+    }
+    if (isDireksi) {
+      return c.status === 'Persetujuan Direksi' || c.status === 'Menunggu Persetujuan';
+    }
+    return false;
+  }).length;
+}
+
+/**
+ * Renders the 3-bucket Status Permohonan strip (Verifikasi, Pelaksanaan, Selesai)
+ * shared between the program table and the program detail sidebar.
+ */
+function renderProgramStatusStrip(
+  m: ReturnType<typeof getProgramCaseMetrics>,
+  roleLower: string,
+  fullWidth = false
+) {
+  const verifNotifCount = countRolePendingVerification(m.list, roleLower);
+
+  return (
+    <div
+      className={`${
+        fullWidth ? 'grid grid-cols-3 w-full' : 'inline-flex items-center'
+      } divide-x divide-slate-200 rounded-lg border border-slate-200 bg-[#FAFAF8] text-xs tabular-nums overflow-hidden`}
+    >
+      <div
+        className={`${fullWidth ? 'px-1.5 py-2' : 'px-2.5 py-1'} text-center ${
+          verifNotifCount > 0 ? 'bg-amber-50/80' : ''
+        }`}
+      >
+        <div className="text-[11px] text-slate-500 truncate">Verifikasi</div>
+        <div className="mt-0.5 flex items-center justify-center font-bold">
+          {verifNotifCount > 0 ? (
+            <span
+              title={`${m.inVerification} dalam tahap verifikasi (${verifNotifCount} menunggu peran Anda)`}
+              className="px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[11px] font-bold leading-none"
+            >
+              {verifNotifCount}
+            </span>
+          ) : (
+            <span className="text-slate-600">{m.inVerification}</span>
+          )}
+        </div>
+      </div>
+      <div
+        className={`${fullWidth ? 'px-1.5 py-2' : 'px-2.5 py-1'} text-center ${
+          m.inExecution > 0 ? 'bg-sky-50/80' : ''
+        }`}
+      >
+        <div className="text-[11px] text-slate-500 truncate">Pelaksanaan</div>
+        <div className={`mt-0.5 font-bold ${m.inExecution > 0 ? 'text-sky-800' : 'text-slate-600'}`}>
+          {m.inExecution}
+        </div>
+      </div>
+      <div
+        className={`${fullWidth ? 'px-1.5 py-2' : 'px-2.5 py-1'} text-center ${
+          m.completed > 0 ? 'bg-emerald-50/80' : ''
+        }`}
+      >
+        <div className="text-[11px] text-slate-500 truncate">Selesai</div>
+        <div className={`mt-0.5 font-bold ${m.completed > 0 ? 'text-emerald-800' : 'text-slate-600'}`}>
+          {m.completed}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Renders the 2-bucket Laporan strip (Termin, Akhir) with "pending / approved"
+ * counts shared between the program table's Laporan column and detail sidebar.
+ */
+function renderProgramReportBox(
+  m: ReturnType<typeof getProgramCaseMetrics>,
+  canManageImplementation: boolean,
+  roleLower = '',
+  fullWidth = false
+) {
+  const pendingTerminTotal =
+    m.pendingProgressReports + m.pendingMonitoringReports + m.pendingTrancheVerifications;
+  const pendingAkhirTotal = m.pendingLpjVerifications;
+
+  const terminNotifCount = canManageImplementation ? pendingTerminTotal : 0;
+  const canActOnAkhir =
+    canManageImplementation ||
+    roleLower.includes('super admin') ||
+    roleLower.includes('kepala divisi') ||
+    roleLower.includes('perencanaan') ||
+    roleLower.includes('reviewer');
+  const akhirNotifCount = canActOnAkhir ? pendingAkhirTotal : 0;
+
+  return (
+    <div
+      className={`${
+        fullWidth ? 'grid grid-cols-2 w-full' : 'inline-flex items-center'
+      } divide-x divide-slate-200 rounded-lg border border-slate-200 bg-[#FAFAF8] text-xs tabular-nums overflow-hidden`}
+    >
+      <div
+        title={`${pendingTerminTotal} belum disetujui / ${m.approvedTerminReports} disetujui`}
+        className={`${fullWidth ? 'px-1.5 py-2' : 'px-2.5 py-1'} text-center ${
+          terminNotifCount > 0 ? 'bg-amber-50/80' : ''
+        }`}
+      >
+        <div className="text-[11px] text-slate-500 truncate">Termin</div>
+        <div className="mt-0.5 flex items-center justify-center gap-1 font-bold">
+          {terminNotifCount > 0 ? (
+            <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[11px] font-bold leading-none">
+              {terminNotifCount}
+            </span>
+          ) : (
+            <span className="text-slate-600">{pendingTerminTotal}</span>
+          )}
+          <span className="text-slate-300 font-normal">/</span>
+          <span
+            className={m.approvedTerminReports > 0 ? 'text-emerald-700' : 'text-slate-400'}
+          >
+            {m.approvedTerminReports}
+          </span>
+        </div>
+      </div>
+
+      <div
+        title={`${pendingAkhirTotal} menunggu proses / ${m.approvedLpjReports} disetujui`}
+        className={`${fullWidth ? 'px-1.5 py-2' : 'px-2.5 py-1'} text-center ${
+          akhirNotifCount > 0 ? 'bg-amber-50/80' : ''
+        }`}
+      >
+        <div className="text-[11px] text-slate-500 truncate">Akhir</div>
+        <div className="mt-0.5 flex items-center justify-center gap-1 font-bold">
+          {akhirNotifCount > 0 ? (
+            <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[11px] font-bold leading-none">
+              {akhirNotifCount}
+            </span>
+          ) : (
+            <span className="text-slate-600">{pendingAkhirTotal}</span>
+          )}
+          <span className="text-slate-300 font-normal">/</span>
+          <span className={m.approvedLpjReports > 0 ? 'text-emerald-700' : 'text-slate-400'}>
+            {m.approvedLpjReports}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function getEffectiveCaseStatus(c: PpmCase): string {
+  if (c.status === 'Selesai' || c.status === 'Ditolak') return c.status;
+  if (c.status === 'Evaluasi & LPJ' || Boolean(c.evaluation)) return 'Evaluasi & LPJ';
   if (c.stage === 5 && c.agreement) {
-    const hasDisbursed = c.agreement.tranches.some((t) => t.status === 'Dicairkan');
-    if (!hasDisbursed) {
+    const disbursedTranches = c.agreement.tranches.filter((t) => t.status === 'Dicairkan');
+    if (disbursedTranches.length === 0) {
       if (!c.agreement.direksiSign && !c.agreement.applicantSign) return 'Menunggu E-Sign';
       if (!c.agreement.direksiSign) return 'Menunggu E-Sign Direksi';
       if (!c.agreement.applicantSign) return 'Menunggu E-Sign Pemohon';
       return 'Siap Pencairan Termin 1';
     }
+    const pendingVerifTranche = c.agreement.tranches.find(
+      (t) => t.status === 'Menunggu Verifikasi'
+    );
+    if (pendingVerifTranche) {
+      return `Menunggu Verifikasi Termin ${pendingVerifTranche.termNumber}`;
+    }
+    const hasMonitoring =
+      (c.monitoringVisits?.length || 0) > 0 ||
+      (c.progressReports?.length || 0) > 0 ||
+      Boolean(c.lpj);
+    if (hasMonitoring) return 'Monitoring Pelaksanaan';
+    const lastLabel = disbursedTranches[disbursedTranches.length - 1]?.label || 'Termin 1';
+    return `Pencairan ${lastLabel.split('(')[0].trim()}`;
   }
   return c.status;
 }
@@ -399,11 +688,15 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
     setEvalLessons(activeCase.evaluation?.lessonsLearned || '');
   }, [activeCase?.id]);
 
-  const persistFlow = async (next: PpmFlowSnapshot, okMessage: string) => {
+  const persistFlow = async (
+    next: PpmFlowSnapshot | ((latest: PpmFlowSnapshot) => PpmFlowSnapshot),
+    okMessage: string
+  ) => {
     setSaving(true);
     setFeedback(null);
     try {
-      const saved = await savePpmFlow(next);
+      const saved =
+        typeof next === 'function' ? await mutatePpmFlow(next) : await savePpmFlow(next);
       setFlow(saved);
       onFlowChanged?.(saved);
       setFeedback({ type: 'ok', text: okMessage });
@@ -960,6 +1253,24 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
                 </span>
               </div>
               <div>
+                <span className="text-xs text-slate-500 block">Anggaran Terealisasi</span>
+                <span className="font-bold text-emerald-800">
+                  {formatRupiahFull(metrics.realizedBudget)}
+                </span>
+                {activeProgram.budgetRkap > 0 && (
+                  <span className="block text-xs text-slate-500">
+                    {Math.min(
+                      100,
+                      Math.round((metrics.realizedBudget / activeProgram.budgetRkap) * 100)
+                    )}
+                    % dari RKAP · Sisa{' '}
+                    {formatRupiahFull(
+                      Math.max(0, activeProgram.budgetRkap - metrics.realizedBudget)
+                    )}
+                  </span>
+                )}
+              </div>
+              <div className="sm:col-span-2 pt-2 border-t border-slate-200">
                 <span className="text-xs text-slate-500 block">Target Penerima</span>
                 <span className="font-semibold text-slate-950">
                   {activeProgram.targetBeneficiaries.toLocaleString('id-ID')} orang
@@ -982,35 +1293,15 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
-              {[
-                {
-                  label: 'Pengajuan',
-                  value: String(metrics.totalSubmitted),
-                  note: 'Proposal masuk & penetapan mitra'
-                },
-                {
-                  label: 'Proses',
-                  value: String(metrics.inVerification),
-                  note: 'Verifikasi berkas, survei, & persetujuan'
-                },
-                {
-                  label: 'Diterima',
-                  value: String(metrics.accepted),
-                  note: 'Disetujui, berjalan, atau selesai'
-                }
-              ].map((s) => (
-                <div
-                  key={s.label}
-                  title={s.note}
-                  className="bg-[#FAFAF8] border border-slate-200/90 rounded-lg px-3 py-2.5"
-                >
-                  <div className="text-xs font-medium text-slate-500">{s.label}</div>
-                  <div className="mt-1 text-xl font-bold tracking-tight text-slate-950 tabular-nums">
-                    {s.value}
-                  </div>
-                </div>
-              ))}
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-stretch">
+              <div className="sm:col-span-3 space-y-1.5">
+                <div className="text-xs font-medium text-slate-500">Status Permohonan</div>
+                {renderProgramStatusStrip(metrics, roleLower, true)}
+              </div>
+              <div className="sm:col-span-2 space-y-1.5">
+                <div className="text-xs font-medium text-slate-500">Laporan</div>
+                {renderProgramReportBox(metrics, canManageImplementation, roleLower, true)}
+              </div>
             </div>
 
             {showAssignForm && canManageImplementation && (
@@ -1165,21 +1456,43 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
                       <td className="py-3.5 px-4 font-mono text-slate-700 whitespace-nowrap">
                         {item.ticketNo}
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 min-w-[220px]">
                         <div className="font-semibold text-slate-950">{item.title}</div>
                         <div className="text-slate-500">{item.submittedAt}</div>
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 min-w-[150px]">
                         <div className="font-medium text-slate-900">{item.partnerName}</div>
                         <div className="text-slate-500">
                           {item.proposalDetail?.applicantType || item.assignmentMode}
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap space-y-1.5">
-                        <div>
+                      <td className="py-3.5 px-4 space-y-1.5">
+                        <div className="flex flex-col items-start gap-1">
                           <StatusBadge value={getEffectiveCaseStatus(item)} />
+                          {(() => {
+                            const newProgCount = item.progressReports.filter(
+                              (pr) => !pr.reviewStatus || pr.reviewStatus === 'Menunggu Persetujuan'
+                            ).length;
+                            const newMonCount = item.monitoringVisits.filter(
+                              (mv) => !mv.reviewStatus || mv.reviewStatus === 'Menunggu Persetujuan'
+                            ).length;
+                            const totalNew = newProgCount + newMonCount;
+                            if (totalNew === 0) return null;
+                            return (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-semibold">
+                                {totalNew} Laporan Baru (
+                                {[
+                                  newProgCount > 0 ? `${newProgCount} Pemohon` : '',
+                                  newMonCount > 0 ? `${newMonCount} Lapangan` : ''
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                                )
+                              </span>
+                            );
+                          })()}
                         </div>
-                        <div className="tabular-nums text-xs space-y-0.5">
+                        <div className="tabular-nums text-xs space-y-0.5 whitespace-nowrap">
                           <div className="font-semibold text-slate-950">
                             Diajukan: {formatRupiahFull(item.requestedAmount)}
                           </div>
@@ -1258,7 +1571,7 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
         <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-slate-950">
-              Daftar Program PPM Siap Implementasi ({readyPrograms.length})
+              Daftar Program PPM Siap Implementasi
             </h2>
             <p className="text-sm text-slate-600">
               Pilih tombol Detail pada program untuk melihat detail perencanaan dan daftar
@@ -1301,10 +1614,9 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
                   <th className="py-3 px-4 font-semibold">Kode</th>
                   <th className="py-3 px-4 font-semibold">Program PPM</th>
                   <th className="py-3 px-4 font-semibold">Lokasi</th>
-                  <th className="py-3 px-4 font-semibold text-right">Anggaran RKAP</th>
-                  <th className="py-3 px-4 font-semibold text-center">Pengajuan</th>
-                  <th className="py-3 px-4 font-semibold text-center">Proses</th>
-                  <th className="py-3 px-4 font-semibold text-center">Diterima</th>
+                  <th className="py-3 px-4 font-semibold text-right">Pagu, Realisasi &amp; Sisa</th>
+                  <th className="py-3 px-4 font-semibold">Status Permohonan</th>
+                  <th className="py-3 px-4 font-semibold">Laporan</th>
                   <th className="py-3 px-4 font-semibold text-right">Aksi</th>
                 </tr>
               </thead>
@@ -1326,33 +1638,43 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
                         <div>{prg.region}</div>
                         <div className="text-slate-500">{prg.locationDetail}</div>
                       </td>
-                      <td className="py-3.5 px-4 text-right font-semibold text-slate-950 tabular-nums whitespace-nowrap">
-                        {formatRupiahFull(prg.budgetRkap)}
+                      <td className="py-3.5 px-4 text-right tabular-nums whitespace-nowrap">
+                        {(() => {
+                          const remaining = Math.max(0, prg.budgetRkap - m.realizedBudget);
+                          const pct =
+                            prg.budgetRkap > 0
+                              ? Math.min(100, Math.round((m.realizedBudget / prg.budgetRkap) * 100))
+                              : 0;
+                          return (
+                            <div className="space-y-0.5 text-xs">
+                              <div className="text-slate-600">
+                                Pagu:{' '}
+                                <strong className="text-sm text-slate-950">
+                                  {formatRupiahFull(prg.budgetRkap)}
+                                </strong>
+                              </div>
+                              <div className="text-slate-600">
+                                Realisasi:{' '}
+                                <strong className="text-emerald-700">
+                                  {formatRupiahFull(m.realizedBudget)}
+                                </strong>{' '}
+                                <span className="text-slate-400">({pct}%)</span>
+                              </div>
+                              <div className="text-slate-600">
+                                Sisa:{' '}
+                                <strong className="text-slate-800">
+                                  {formatRupiahFull(remaining)}
+                                </strong>
+                              </div>
+                            </div>
+                          );
+                        })()}
                       </td>
-                      <td className="py-3.5 px-4 text-center font-bold text-slate-950 tabular-nums">
-                        {m.totalSubmitted}
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        {renderProgramStatusStrip(m, roleLower)}
                       </td>
-                      <td className="py-3.5 px-4 text-center tabular-nums">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-md border font-semibold ${
-                            m.inVerification > 0
-                              ? 'bg-amber-50 border-amber-200 text-amber-800'
-                              : 'bg-white border-slate-200 text-slate-500'
-                          }`}
-                        >
-                          {m.inVerification}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-center tabular-nums">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-md border font-semibold ${
-                            m.accepted > 0
-                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                              : 'bg-white border-slate-200 text-slate-500'
-                          }`}
-                        >
-                          {m.accepted}
-                        </span>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        {renderProgramReportBox(m, canManageImplementation, roleLower)}
                       </td>
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         <button

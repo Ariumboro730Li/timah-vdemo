@@ -28,7 +28,7 @@ import { ADMIN_MENUS, ADMIN_NAV_GROUPS } from '../data/adminNavigation';
 import { AdminMenuId, AllAdminSnapshots } from '../types/admin';
 import { PpmFlowSnapshot } from '../types/ppm';
 import { BrandMark } from '../components/BrandMark';
-import { DashboardPanel } from '../components/admin/DashboardPanel';
+import { DashboardDrillDownTarget, DashboardPanel } from '../components/admin/DashboardPanel';
 import { ModuleWorkspace } from '../components/admin/ModuleWorkspace';
 import { AdminPpmWorkspace } from '../components/admin/AdminPpmWorkspace';
 import { AdminPlanningWorkspace } from '../components/admin/AdminPlanningWorkspace';
@@ -158,6 +158,7 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
     const isKadiv = roleLower.includes('kepala divisi');
     const isKomite = roleLower.includes('komite');
     const isDireksi = roleLower.includes('direksi');
+    const isPerencanaan = roleLower.includes('perencanaan');
 
     return cases.filter((c) => {
       const hasDisbursed = c.agreement?.tranches?.some((t) => t.status === 'Dicairkan');
@@ -168,6 +169,23 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
         c.agreement &&
         !hasDisbursed &&
         Boolean(c.agreement.direksiSign && c.agreement.applicantSign);
+      const waitingNextTrancheVerification =
+        c.stage === 5 &&
+        Boolean(c.agreement?.tranches?.some((t) => t.status === 'Menunggu Verifikasi'));
+      const hasPendingProgressReview =
+        c.stage === 5 &&
+        Boolean(
+          c.progressReports?.some(
+            (pr) => !pr.reviewStatus || pr.reviewStatus === 'Menunggu Persetujuan'
+          )
+        );
+      const hasPendingMonitoringReview =
+        c.stage === 5 &&
+        Boolean(
+          c.monitoringVisits?.some(
+            (mv) => !mv.reviewStatus || mv.reviewStatus === 'Menunggu Persetujuan'
+          )
+        );
 
       if (isSuperAdmin) {
         return (
@@ -183,7 +201,10 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
           c.status === 'Proses Pencairan & SPK' ||
           c.status === 'Evaluasi & LPJ' ||
           waitingDireksiSign ||
-          readyTermin1
+          readyTermin1 ||
+          waitingNextTrancheVerification ||
+          hasPendingProgressReview ||
+          hasPendingMonitoringReview
         );
       }
       if (isImplementasi) {
@@ -193,7 +214,10 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
           c.status === 'Pemeriksaan Berkas' ||
           c.status === 'Proses Pencairan & SPK' ||
           c.status === 'Evaluasi & LPJ' ||
-          readyTermin1
+          readyTermin1 ||
+          waitingNextTrancheVerification ||
+          hasPendingProgressReview ||
+          hasPendingMonitoringReview
         );
       }
       if (isReviewer) {
@@ -203,7 +227,8 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
         return (
           c.status === 'Review Kepala Divisi' ||
           c.status === 'Persetujuan Direksi' ||
-          c.status === 'Menunggu Persetujuan'
+          c.status === 'Menunggu Persetujuan' ||
+          (c.status === 'Evaluasi & LPJ' && Boolean(c.lpj) && !c.lpj?.kadivReviewedBy)
         );
       }
       if (isDireksi) {
@@ -216,6 +241,9 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
       if (isKomite) {
         return c.status === 'Keputusan Komite' || c.status === 'Layak Bersyarat';
       }
+      if (isPerencanaan) {
+        return c.status === 'Evaluasi & LPJ';
+      }
       return false;
     }).length;
   }, [ppmFlow, session.roleLabel]);
@@ -224,7 +252,11 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
   const currentSubmodule =
     currentMenu.submodules.find((s) => s.id === activeSubmoduleId) || currentMenu.submodules[0];
 
-  const handleSelectMenu = (menuId: AdminMenuId, submoduleId?: string) => {
+  const handleSelectMenu = (
+    menuId: AdminMenuId,
+    submoduleId?: string,
+    drillTarget?: DashboardDrillDownTarget
+  ) => {
     const target = ADMIN_MENUS.find((m) => m.id === menuId) || ADMIN_MENUS[0];
     setActiveMenuId(target.id);
     const nextSub =
@@ -236,7 +268,12 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
         ? 'ppm'
         : target.submodules[0].id;
     setActiveSubmoduleId(nextSub);
-    updateUrlParams({ menu: target.id, sub: nextSub, program: null, case: null });
+    updateUrlParams({
+      menu: target.id,
+      sub: nextSub,
+      program: drillTarget?.programId ?? null,
+      case: drillTarget?.caseId ?? null
+    });
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -471,6 +508,10 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
             <DashboardPanel
               submoduleId={currentSubmodule.id}
               snapshots={snapshots}
+              ppmFlow={ppmFlow}
+              userRole={session.roleLabel}
+              userName={session.name}
+              onFlowSynced={setPpmFlow}
               onNavigateMenu={handleSelectMenu}
             />
           ) : currentMenu.id === 'perencanaan' && currentSubmodule.id === 'program' ? (

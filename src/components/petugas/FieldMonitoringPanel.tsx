@@ -1,9 +1,28 @@
 import React, { useEffect, useState } from 'react';
-import { Camera, CheckCircle2, FileText, PenTool, Printer } from 'lucide-react';
+import {
+  ArrowLeft,
+  Camera,
+  CheckCircle2,
+  ChevronRight,
+  FileText,
+  Lock,
+  Pencil,
+  PenTool,
+  Printer,
+  Sparkles
+} from 'lucide-react';
 import { uploadPemohonDocument } from '../../lib/pemohonApi';
+import { formatTrancheLabel } from '../../lib/ppmApi';
 import { formatRupiahFull, StatusBadge } from '../admin/AdminPrimitives';
-import { IntegerInput, parseIntegerInput, parseRupiahInput, RupiahInput } from '../RupiahInput';
-import { PpmCase, PpmMonitoringVisit } from '../../types/ppm';
+import {
+  formatIntegerInputValue,
+  formatRupiahInputValue,
+  IntegerInput,
+  parseIntegerInput,
+  parseRupiahInput,
+  RupiahInput
+} from '../RupiahInput';
+import { PpmCase, PpmMonitoringVisit, PpmPaymentTranche } from '../../types/ppm';
 
 interface FieldMonitoringPanelProps {
   activeCase: PpmCase;
@@ -185,9 +204,204 @@ export const FieldMonitoringPanel: React.FC<FieldMonitoringPanelProps> = ({
     'Dalam Proses'
   );
 
+  // Navigasi lapis 2 (daftar termin) -> lapis 3 (detail / buat / edit laporan per termin)
+  const [selectedTermNumber, setSelectedTermNumber] = useState<number | null>(null);
+  const [editingVisitId, setEditingVisitId] = useState<string | null>(null);
+  const [isCreatingVisit, setIsCreatingVisit] = useState(false);
+
   // 7. Preview Berita Acara Monitoring
   const [previewVisitId, setPreviewVisitId] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+
+  const rawTranches = activeCase.agreement?.tranches || [];
+  const tranches: PpmPaymentTranche[] =
+    rawTranches.length > 0
+      ? rawTranches
+      : [
+          {
+            id: 'default-t1',
+            termNumber: 1,
+            label: 'Termin 1 (Uang Muka / Awal)',
+            percentage: 100,
+            amount:
+              activeCase.disbursement?.disbursedAmount ||
+              activeCase.assessment?.approvedAmount ||
+              activeCase.requestedAmount ||
+              0,
+            milestoneCondition: 'Pelaksanaan & monitoring kegiatan sesuai SPK/MoU.',
+            status: activeCase.disbursement ? 'Dicairkan' : 'Menunggu',
+            disbursedAt: activeCase.disbursement?.processedAt,
+            erpReference: activeCase.disbursement?.agreementNo
+          }
+        ];
+
+  const getVisitsForTerm = (termNum: number) =>
+    activeCase.monitoringVisits.filter((v) => (v.termNumber ?? 1) === termNum);
+
+  const selectedTranche =
+    selectedTermNumber !== null
+      ? tranches.find((t) => t.termNumber === selectedTermNumber) || null
+      : null;
+
+  const selectedTerminLabel = selectedTranche
+    ? formatTrancheLabel(selectedTranche.label, selectedTranche.termNumber, tranches.length)
+    : selectedTermNumber !== null
+      ? `Termin ${selectedTermNumber}`
+      : '';
+
+  const editingVisit = editingVisitId
+    ? activeCase.monitoringVisits.find((v) => v.id === editingVisitId) || null
+    : null;
+
+  const resetFormFields = () => {
+    setVisitType('Monitoring Rutin');
+    setCheckedItems([MONITORING_CHECKLIST_ITEMS[0], MONITORING_CHECKLIST_ITEMS[1]]);
+    setPhysicalPercent('70');
+    setBudgetUsedEstimate('');
+    setBeneficiariesMet('');
+    setFieldCondition('');
+    setReportAlignment('Sesuai');
+    setInterviewNote('');
+    setFindings('');
+    setPlanDeviation('');
+    setIssues('');
+    setRisksFound('');
+    setFindingPriority('Rendah');
+    setLocationPhoto(null);
+    setActivityPhoto(null);
+    setBeneficiaryPhoto(null);
+    setCounterpartName(activeCase.proposalDetail?.identity.picName || '');
+    setOfficerSigned(true);
+    setCounterpartSigned(false);
+    setRecommendation('');
+    setActionRequired('');
+    setFollowUpPic('Mitra');
+    setFollowUpDeadline('');
+    setFollowUpStatus('Dalam Proses');
+  };
+
+  const populateFormFromVisit = (v: PpmMonitoringVisit) => {
+    setVisitType(v.visitType || 'Monitoring Rutin');
+    if (v.gpsLocation) setGpsLocation(v.gpsLocation);
+    setCheckedItems(
+      v.checklistPassed && v.checklistPassed.length > 0
+        ? [...v.checklistPassed]
+        : [MONITORING_CHECKLIST_ITEMS[0], MONITORING_CHECKLIST_ITEMS[1]]
+    );
+    setPhysicalPercent(String(v.physicalPercent ?? 0));
+    setBudgetUsedEstimate(
+      v.budgetUsedEstimate ? formatRupiahInputValue(String(v.budgetUsedEstimate)) : ''
+    );
+    setBeneficiariesMet(
+      v.beneficiariesMet ? formatIntegerInputValue(String(v.beneficiariesMet)) : ''
+    );
+    setFieldCondition(v.fieldCondition || '');
+    setReportAlignment(v.reportAlignment || 'Sesuai');
+    setInterviewNote(v.interviewNote || '');
+    setFindings(v.findings || '');
+    setPlanDeviation(v.planDeviation || '');
+    setIssues(v.issues || '');
+    setRisksFound(v.risksFound || '');
+    setFindingPriority(v.findingPriority || 'Rendah');
+    setLocationPhoto(
+      v.photoFileName ? { fileName: v.photoFileName, url: v.photoUrl || '/dummy.pdf' } : null
+    );
+    setActivityPhoto(
+      v.activityPhotoFileName
+        ? { fileName: v.activityPhotoFileName, url: v.activityPhotoUrl || '/dummy.pdf' }
+        : null
+    );
+    setBeneficiaryPhoto(
+      v.beneficiaryPhotoFileName
+        ? { fileName: v.beneficiaryPhotoFileName, url: v.beneficiaryPhotoUrl || '/dummy.pdf' }
+        : null
+    );
+    setCounterpartName(v.counterpartName || activeCase.proposalDetail?.identity.picName || '');
+    setOfficerSigned(true);
+    setCounterpartSigned(Boolean(v.counterpartDigitalSign));
+    setRecommendation(v.recommendation || '');
+    setActionRequired(v.actionRequired || '');
+    setFollowUpPic(v.followUpPic || 'Mitra');
+    setFollowUpDeadline(v.followUpDeadline || '');
+    setFollowUpStatus(v.followUpStatus || 'Dalam Proses');
+  };
+
+  const handleOpenTermin = (tranche: PpmPaymentTranche) => {
+    setLocalError(null);
+    setPreviewVisitId(null);
+    setEditingVisitId(null);
+    setSelectedTermNumber(tranche.termNumber);
+    const termVisits = getVisitsForTerm(tranche.termNumber);
+    if (termVisits.length === 0) {
+      resetFormFields();
+      setIsCreatingVisit(true);
+    } else {
+      setIsCreatingVisit(false);
+    }
+  };
+
+  const handleStartEditVisit = (v: PpmMonitoringVisit) => {
+    if (v.reviewStatus === 'Disetujui') return;
+    setLocalError(null);
+    setPreviewVisitId(null);
+    setIsCreatingVisit(false);
+    populateFormFromVisit(v);
+    setEditingVisitId(v.id);
+  };
+
+  const handleFillDummyMonitoring = () => {
+    setLocalError(null);
+    const latestReport =
+      (selectedTermNumber !== null
+        ? activeCase.progressReports.find((r) => (r.termNumber ?? 1) === selectedTermNumber)
+        : undefined) || activeCase.progressReports[0];
+    const targetTrancheAmount = selectedTranche?.amount || 0;
+    const disbursedSum =
+      targetTrancheAmount ||
+      tranches.filter((t) => t.status === 'Dicairkan').reduce((s, t) => s + t.amount, 0);
+    const samplePct = latestReport?.percent ?? (selectedTermNumber && selectedTermNumber > 1 ? 85 : 50);
+    const sampleSpent =
+      latestReport?.spentAmount || disbursedSum || Math.round(activeCase.requestedAmount * 0.45);
+    const deadlineDate = new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10);
+
+    setVisitType('Monitoring Rutin');
+    if (!gpsLocation) {
+      setGpsLocation('-2.13160, 106.11690');
+    }
+    setCheckedItems([...MONITORING_CHECKLIST_ITEMS]);
+    setPhysicalPercent(String(samplePct));
+    setBudgetUsedEstimate(formatRupiahInputValue(String(Math.round(sampleSpent))));
+    setBeneficiariesMet(formatIntegerInputValue(String(activeCase.beneficiaryCount || 25)));
+    setReportAlignment('Sesuai');
+    setFieldCondition(
+      `Hasil pengamatan lapangan untuk "${activeCase.title}" di ${activeCase.locationDetail}, ${activeCase.region}: kegiatan berjalan aktif, sarana/bahan utama telah tersedia di lokasi, dan progres fisik sesuai jadwal (${samplePct}%).`
+    );
+    setInterviewNote(
+      `Wawancara dengan perwakilan penerima manfaat (${activeCase.partnerName}): kegiatan dirasakan bermanfaat langsung oleh ${activeCase.beneficiaryCount.toLocaleString('id-ID')} warga sasaran dan pendampingan berjalan lancar.`
+    );
+    setFindings(
+      'Realisasi fisik dan pemanfaatan dana di lapangan selaras dengan laporan mitra dan perjanjian kerja sama.'
+    );
+    setFindingPriority('Rendah');
+    setPlanDeviation('');
+    setRisksFound('Potensi hujan sore hari di lokasi; jadwal kegiatan disesuaikan ke pagi hari.');
+    setIssues('Tidak ada kendala signifikan; koordinasi pengelola dan warga berjalan baik.');
+    setLocationPhoto({ fileName: 'foto-lokasi-monitoring.pdf', url: '/dummy.pdf' });
+    setActivityPhoto({ fileName: 'foto-kegiatan-monitoring.pdf', url: '/dummy.pdf' });
+    setBeneficiaryPhoto({ fileName: 'foto-penerima-monitoring.pdf', url: '/dummy.pdf' });
+    setCounterpartName(activeCase.proposalDetail?.identity.picName || activeCase.partnerName);
+    setOfficerSigned(true);
+    setCounterpartSigned(true);
+    setRecommendation(
+      'Pelaksanaan kegiatan berjalan baik dan layak dilanjutkan ke fase monitoring / termin berikutnya.'
+    );
+    setActionRequired(
+      'Melengkapi rekap daftar hadir serta bukti pengeluaran untuk tahap pertanggungjawaban berikutnya.'
+    );
+    setFollowUpPic('Mitra');
+    setFollowUpDeadline(deadlineDate);
+    setFollowUpStatus('Dalam Proses');
+  };
 
   const toggleChecklistItem = (label: string) => {
     setCheckedItems((prev) =>
@@ -236,16 +450,25 @@ export const FieldMonitoringPanel: React.FC<FieldMonitoringPanelProps> = ({
       return;
     }
 
+    if (editingVisit && editingVisit.reviewStatus === 'Disetujui') {
+      setLocalError('Laporan yang sudah disetujui tidak dapat diedit kembali.');
+      return;
+    }
+
     const seq = String(activeCase.monitoringVisits.length + 1).padStart(2, '0');
-    const baNo = `BA-MON/${activeCase.ticketNo}/${seq}`;
+    const baNo = editingVisit?.baMonitoringNo || `BA-MON/${activeCase.ticketNo}/${seq}`;
     const stamp = visitTimestamp || nowWib();
     const codeSuffix = Date.now().toString().slice(-5);
+    const targetTermNumber = selectedTermNumber ?? editingVisit?.termNumber ?? 1;
+    const targetTermLabel = selectedTerminLabel || editingVisit?.termLabel || `Termin ${targetTermNumber}`;
 
     const newVisit: PpmMonitoringVisit = {
-      id: `pmon-${Date.now()}`,
+      id: editingVisit ? editingVisit.id : `pmon-${Date.now()}`,
       baMonitoringNo: baNo,
-      visitedAt: new Date().toISOString().slice(0, 10),
+      visitedAt: editingVisit?.visitedAt || new Date().toISOString().slice(0, 10),
       visitTimestamp: stamp,
+      termNumber: targetTermNumber,
+      termLabel: targetTermLabel,
       officerName,
       visitType,
       gpsLocation: gpsLocation.trim() || 'Lokasi tidak diizinkan perangkat',
@@ -268,39 +491,182 @@ export const FieldMonitoringPanel: React.FC<FieldMonitoringPanelProps> = ({
       activityPhotoUrl: activityPhoto?.url,
       beneficiaryPhotoFileName: beneficiaryPhoto?.fileName,
       beneficiaryPhotoUrl: beneficiaryPhoto?.url,
-      officerDigitalSign: `DSIGN-PTG-${codeSuffix}`,
+      officerDigitalSign: editingVisit?.officerDigitalSign || `DSIGN-PTG-${codeSuffix}`,
       counterpartName: counterpartName.trim(),
-      counterpartDigitalSign: `DSIGN-MTR-${codeSuffix}`,
+      counterpartDigitalSign: editingVisit?.counterpartDigitalSign || `DSIGN-MTR-${codeSuffix}`,
       recommendation: recommendation.trim() || undefined,
       actionRequired: actionRequired.trim() || undefined,
       followUpPic,
       followUpDeadline: followUpDeadline || undefined,
-      followUpStatus
+      followUpStatus,
+      reviewStatus: 'Menunggu Persetujuan'
     };
 
     await onSaveVisit(newVisit);
-    setPreviewVisitId(newVisit.id);
-    setFieldCondition('');
-    setInterviewNote('');
-    setFindings('');
-    setPlanDeviation('');
-    setIssues('');
-    setRisksFound('');
-    setRecommendation('');
-    setActionRequired('');
-    setBudgetUsedEstimate('');
-    setBeneficiariesMet('');
-    setLocationPhoto(null);
-    setActivityPhoto(null);
-    setBeneficiaryPhoto(null);
-    setCounterpartSigned(false);
+    setEditingVisitId(null);
+    setIsCreatingVisit(false);
+    setPreviewVisitId(null);
+    resetFormFields();
   };
 
   const previewVisit =
     activeCase.monitoringVisits.find((v) => v.id === previewVisitId) || null;
 
+  // =========================================================================
+  // LAPIS 2: DAFTAR PENCAIRAN TERMIN PER PROGRAM
+  // =========================================================================
+  if (selectedTermNumber === null) {
+    const disbursedTranches = tranches.filter((t) => t.status === 'Dicairkan');
+    const totalDisbursedAmount = disbursedTranches.reduce((s, t) => s + t.amount, 0);
+
+    return (
+      <div className="space-y-3.5 text-sm">
+        <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-base font-bold text-slate-950">
+              Daftar Pencairan Termin
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold">
+              {disbursedTranches.length} dari {tranches.length} termin dicairkan
+            </span>
+          </div>
+          <p className="text-slate-600 text-xs leading-relaxed">
+            Total dana dicairkan:{' '}
+            <strong className="text-slate-900">{formatRupiahFull(totalDisbursedAmount)}</strong>.
+            Pilih termin yang sudah dicairkan untuk melihat, membuat, atau mengedit laporan
+            monitoring lapangan.
+          </p>
+        </div>
+
+        <div className="space-y-2.5">
+          {tranches.map((tr) => {
+            const termLabel = formatTrancheLabel(tr.label, tr.termNumber, tranches.length);
+            const termVisits = getVisitsForTerm(tr.termNumber);
+            const latestVisit = termVisits[0] || null;
+            const reportStatus = latestVisit?.reviewStatus || 'Menunggu Persetujuan';
+            const isDisbursed = tr.status === 'Dicairkan';
+            const canOpen = isDisbursed || termVisits.length > 0;
+
+            const cardContent = (
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-slate-950 text-sm">{termLabel}</div>
+                    <div className="text-xs text-slate-600">
+                      Porsi {tr.percentage}% ·{' '}
+                      <strong className="text-slate-900 tabular-nums">
+                        {formatRupiahFull(tr.amount)}
+                      </strong>
+                    </div>
+                  </div>
+                  <StatusBadge value={tr.status} />
+                </div>
+
+                {tr.disbursedAt && (
+                  <div className="text-xs text-emerald-800 font-medium">
+                    Dicairkan {tr.disbursedAt}
+                    {tr.erpReference ? ` · ${tr.erpReference}` : ''}
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  {latestVisit ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-semibold text-slate-800">
+                        {latestVisit.baMonitoringNo || 'Laporan Monitoring'}
+                      </span>
+                      <StatusBadge value={reportStatus} />
+                    </div>
+                  ) : (
+                    <span className="text-slate-500">
+                      {isDisbursed
+                        ? 'Belum ada laporan monitoring termin ini'
+                        : 'Menunggu pencairan termin'}
+                    </span>
+                  )}
+
+                  {canOpen && (
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#072924]">
+                      <span>
+                        {!latestVisit
+                          ? 'Buat Laporan'
+                          : reportStatus === 'Disetujui'
+                            ? 'Lihat Laporan'
+                            : 'Lihat / Edit Laporan'}
+                      </span>
+                      <ChevronRight className="w-4 h-4" />
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+
+            if (!canOpen) {
+              return (
+                <div
+                  key={tr.id}
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 opacity-75"
+                >
+                  {cardContent}
+                </div>
+              );
+            }
+
+            return (
+              <button
+                key={tr.id}
+                type="button"
+                onClick={() => handleOpenTermin(tr)}
+                className="w-full text-left rounded-xl border border-slate-200 bg-white hover:border-[#072924] p-4 transition-colors cursor-pointer"
+              >
+                {cardContent}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // LAPIS 3: LAPORAN MONITORING UNTUK TERMIN TERPILIH
+  // =========================================================================
+  const termVisits = getVisitsForTerm(selectedTermNumber);
+  const showForm = isCreatingVisit || Boolean(editingVisit) || termVisits.length === 0;
+
   return (
-    <div className="space-y-5 text-sm">
+    <div className="space-y-4 text-sm">
+      {/* Header navigasi balik ke Lapis 2 + info termin terpilih */}
+      <div className="space-y-2.5">
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedTermNumber(null);
+            setEditingVisitId(null);
+            setIsCreatingVisit(false);
+            setPreviewVisitId(null);
+            setLocalError(null);
+          }}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 hover:text-slate-950 cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Kembali ke Daftar Termin</span>
+        </button>
+
+        {selectedTranche && (
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="font-bold text-slate-950">{selectedTerminLabel}</div>
+              <StatusBadge value={selectedTranche.status} />
+            </div>
+            <div className="text-xs text-slate-600">
+              Nilai Termin: <strong className="text-slate-900">{formatRupiahFull(selectedTranche.amount)}</strong> ({selectedTranche.percentage}%)
+              {selectedTranche.disbursedAt ? ` · Dicairkan ${selectedTranche.disbursedAt}` : ''}
+            </div>
+          </div>
+        )}
+      </div>
+
       {localError && (
         <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-rose-800">
           {localError}
@@ -409,10 +775,41 @@ export const FieldMonitoringPanel: React.FC<FieldMonitoringPanelProps> = ({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-3.5">
-        {/* Bagian 1: Informasi Kunjungan */}
+      {/* FORM BUAT / EDIT LAPORAN MONITORING (jika belum ada laporan atau sedang mengedit) */}
+      {showForm ? (
+        <form onSubmit={handleSubmit} className="space-y-3.5">
+          {editingVisit && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-amber-950">
+              <div className="text-xs font-semibold">
+                Mengedit {editingVisit.baMonitoringNo || 'Laporan Monitoring'} ({selectedTerminLabel})
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingVisitId(null);
+                  setIsCreatingVisit(false);
+                  setLocalError(null);
+                }}
+                className="px-2.5 py-1 rounded-lg border border-amber-300 bg-white hover:bg-amber-100 text-xs font-semibold text-amber-950 cursor-pointer"
+              >
+                Batal Edit
+              </button>
+            </div>
+          )}
+
+          {/* Bagian 1: Informasi Kunjungan */}
         <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-          <div className="text-base font-bold text-slate-950">Informasi Kunjungan</div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-base font-bold text-slate-950">Informasi Kunjungan</div>
+            <button
+              type="button"
+              onClick={handleFillDummyMonitoring}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-900 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#072924]" />
+              <span>Dummy Report</span>
+            </button>
+          </div>
           <div className={`grid grid-cols-1 ${isPhone ? '' : 'sm:grid-cols-2'} gap-2 bg-slate-50 rounded-lg p-3 text-slate-700`}>
             <div>
               <span className="text-slate-500">Program:</span>{' '}
@@ -815,47 +1212,189 @@ export const FieldMonitoringPanel: React.FC<FieldMonitoringPanelProps> = ({
           disabled={saving || uploadingPhotoKey !== null}
           className="w-full py-2.5 rounded-lg bg-[#072924] hover:bg-[#0B3B34] disabled:opacity-60 text-white text-base font-semibold cursor-pointer"
         >
-          {saving ? 'Menyimpan...' : 'Simpan Monitoring & Terbitkan Berita Acara'}
+          {saving
+            ? 'Menyimpan...'
+            : editingVisit
+              ? 'Simpan Perubahan Laporan Monitoring'
+              : 'Simpan Monitoring & Terbitkan Berita Acara'}
         </button>
       </form>
+      ) : (
+        /* TAMPILAN LAPORAN MONITORING TERMIN INI */
+        <div className="space-y-3">
+          {termVisits.map((v) => {
+            const reportStatus = v.reviewStatus || 'Menunggu Persetujuan';
+            const isApproved = reportStatus === 'Disetujui';
+            return (
+              <div
+                key={v.id}
+                className="bg-white rounded-xl border border-slate-200 p-4 space-y-3"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
+                  <div>
+                    <div className="font-bold text-slate-950">
+                      {v.baMonitoringNo || v.visitedAt}
+                    </div>
+                    <div className="text-xs text-slate-500">
+                      {v.visitTimestamp || v.visitedAt} · {v.visitType || 'Monitoring Rutin'}
+                    </div>
+                  </div>
+                  <StatusBadge value={reportStatus} />
+                </div>
 
-      {/* Riwayat Kunjungan & Berita Acara Monitoring */}
-      {activeCase.monitoringVisits.length > 0 && (
-        <div className="border-t border-slate-200 pt-4 space-y-2.5">
-          <div className="font-semibold text-slate-900">
-            Riwayat Kunjungan & Berita Acara Monitoring ({activeCase.monitoringVisits.length})
-          </div>
-          {activeCase.monitoringVisits.map((v) => (
-            <div key={v.id} className="rounded-lg border border-slate-200 p-3.5 space-y-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-slate-950">
-                  {v.baMonitoringNo || v.visitedAt} · Fisik {v.physicalPercent}%
-                </span>
-                <div className="flex items-center gap-2">
-                  {v.findingPriority && <StatusBadge value={`Prioritas ${v.findingPriority}`} />}
-                  <button
-                    type="button"
-                    onClick={() => setPreviewVisitId(v.id)}
-                    className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-semibold inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>Berita Acara</span>
-                  </button>
+                {reportStatus === 'Perlu Revisi' && (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                    <strong>Perlu Revisi{v.reviewedBy ? ` (${v.reviewedBy})` : ''}:</strong>{' '}
+                    {v.reviewNote || 'Silakan perbaiki laporan monitoring dan kirim ulang.'}
+                  </div>
+                )}
+
+                {isApproved && (
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900 flex items-start gap-2">
+                    <Lock className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <strong>Laporan disetujui{v.reviewedBy ? ` (${v.reviewedBy})` : ''}:</strong>{' '}
+                      {v.reviewNote || 'Laporan telah disetujui dan tidak dapat diedit kembali.'}
+                    </div>
+                  </div>
+                )}
+
+                <div className={`grid grid-cols-1 ${isPhone ? '' : 'sm:grid-cols-2'} gap-2 bg-slate-50 rounded-lg p-3 text-xs text-slate-700`}>
+                  <div>
+                    <span className="text-slate-500">Progres Fisik:</span>{' '}
+                    <strong className="text-slate-950">{v.physicalPercent}%</strong> (
+                    {v.reportAlignment || 'Sesuai'})
+                  </div>
+                  <div>
+                    <span className="text-slate-500">Serapan Dana:</span>{' '}
+                    <strong className="text-emerald-800">
+                      {formatRupiahFull(v.budgetUsedEstimate)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">Checklist Lapangan:</span>{' '}
+                    <strong>
+                      {v.checklistPassed?.length ?? 0}/{v.checklistTotal || 8} sesuai
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">Penerima Ditemui:</span>{' '}
+                    <strong>{v.beneficiariesMet ?? 0} orang</strong>
+                  </div>
+                  <div className={isPhone ? '' : 'sm:col-span-2'}>
+                    <span className="text-slate-500">Lokasi GPS:</span>{' '}
+                    <strong>{v.gpsLocation || '-'}</strong>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 text-xs text-slate-700">
+                  <div>
+                    <strong className="text-slate-900">Kondisi Hasil Kegiatan:</strong>{' '}
+                    {v.fieldCondition}
+                  </div>
+                  {v.interviewNote && (
+                    <div>
+                      <strong className="text-slate-900">Wawancara Penerima:</strong>{' '}
+                      {v.interviewNote}
+                    </div>
+                  )}
+                  {v.findings && (
+                    <div>
+                      <strong className="text-slate-900">
+                        Temuan ({v.findingPriority || 'Rendah'}):
+                      </strong>{' '}
+                      {v.findings}
+                    </div>
+                  )}
+                  {v.planDeviation && (
+                    <div>
+                      <strong className="text-slate-900">Ketidaksesuaian:</strong>{' '}
+                      {v.planDeviation}
+                    </div>
+                  )}
+                  {v.risksFound && (
+                    <div>
+                      <strong className="text-slate-900">Risiko:</strong> {v.risksFound}
+                    </div>
+                  )}
+                  {v.issues && (
+                    <div>
+                      <strong className="text-slate-900">Kendala:</strong> {v.issues}
+                    </div>
+                  )}
+                  {v.recommendation && (
+                    <div>
+                      <strong className="text-slate-900">Rekomendasi & Tindak Lanjut:</strong>{' '}
+                      {v.recommendation}
+                      {v.actionRequired ? ` — ${v.actionRequired}` : ''}
+                    </div>
+                  )}
+                </div>
+
+                {(v.photoFileName || v.activityPhotoFileName || v.beneficiaryPhotoFileName) && (
+                  <div className="flex flex-wrap gap-2.5 text-xs pt-1">
+                    {v.photoFileName && (
+                      <a
+                        href={v.photoUrl || '/dummy.pdf'}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-sky-700 hover:underline font-medium"
+                      >
+                        Foto Lokasi: {v.photoFileName}
+                      </a>
+                    )}
+                    {v.activityPhotoFileName && (
+                      <a
+                        href={v.activityPhotoUrl || '/dummy.pdf'}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-sky-700 hover:underline font-medium"
+                      >
+                        Foto Kegiatan: {v.activityPhotoFileName}
+                      </a>
+                    )}
+                    {v.beneficiaryPhotoFileName && (
+                      <a
+                        href={v.beneficiaryPhotoUrl || '/dummy.pdf'}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-sky-700 hover:underline font-medium"
+                      >
+                        Foto Penerima: {v.beneficiaryPhotoFileName}
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs text-emerald-800">
+                    E-Sign: <code>{v.officerDigitalSign || '-'}</code> /{' '}
+                    <code>{v.counterpartDigitalSign || '-'}</code>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewVisitId(v.id)}
+                      className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>Berita Acara</span>
+                    </button>
+                    {!isApproved && (
+                      <button
+                        type="button"
+                        onClick={() => handleStartEditVisit(v)}
+                        className="px-3 py-1.5 rounded-lg bg-[#072924] hover:bg-[#0B3B34] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Edit Laporan</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-              <p className="text-slate-700">{v.fieldCondition}</p>
-              {v.checklistPassed && (
-                <div className="text-emerald-800 inline-flex items-center gap-1">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>
-                    Checklist: {v.checklistPassed.length}/{v.checklistTotal || 8} sesuai ·{' '}
-                    {v.reportAlignment || 'Sesuai'}
-                  </span>
-                </div>
-              )}
-              {v.issues && <div className="text-amber-800">Kendala: {v.issues}</div>}
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

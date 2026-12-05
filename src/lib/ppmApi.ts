@@ -29,3 +29,31 @@ export async function savePpmFlow(snapshot: PpmFlowSnapshot): Promise<PpmFlowSna
   }
   return (await res.json()) as PpmFlowSnapshot;
 }
+
+/** Read-modify-write against the latest server snapshot so concurrent portal actions do not overwrite each other. */
+export async function mutatePpmFlow(
+  updater: (latest: PpmFlowSnapshot) => PpmFlowSnapshot
+): Promise<PpmFlowSnapshot> {
+  const latest = await fetchPpmFlow();
+  const next = updater(latest);
+  return savePpmFlow(next);
+}
+
+const AUTO_TRANCHE_LABEL_RE =
+  /^Termin \d+( \((Uang Muka \/ Awal|Pelunasan \/ Akhir|Tahap Lanjutan|Pembayaran Penuh)\))?$/;
+
+/** Formats default termin labels dynamically based on total number of termins. */
+export function formatTrancheLabel(
+  rawLabel: string | undefined,
+  termNumber: number,
+  totalTerms: number
+): string {
+  const trimmed = (rawLabel || '').trim();
+  if (trimmed && !AUTO_TRANCHE_LABEL_RE.test(trimmed)) {
+    return trimmed;
+  }
+  if (totalTerms <= 1) return `Termin ${termNumber} (Pembayaran Penuh)`;
+  if (termNumber === 1) return 'Termin 1 (Uang Muka / Awal)';
+  if (termNumber === totalTerms) return `Termin ${termNumber} (Pelunasan / Akhir)`;
+  return `Termin ${termNumber} (Tahap Lanjutan)`;
+}

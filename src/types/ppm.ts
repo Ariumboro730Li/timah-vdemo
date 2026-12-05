@@ -228,17 +228,28 @@ export interface PpmProgressReport {
   id: string;
   reportedAt: string;
   reportPeriod?: string;
+  termNumber?: number;
+  termLabel?: string;
   percent: number;
   spentAmount: number;
   activitySummary: string;
+  beneficiaryAttended?: string;
   challenges?: string;
   nextPlan?: string;
   evidenceFileName?: string;
   evidenceUrl?: string;
   photoGeotag?: string;
   photoTimestamp?: string;
+  attendanceFileName?: string;
+  attendanceUrl?: string;
+  transactionProofFileName?: string;
+  transactionProofUrl?: string;
   supportDocFileName?: string;
   supportDocUrl?: string;
+  reviewStatus?: 'Menunggu Persetujuan' | 'Disetujui' | 'Perlu Revisi';
+  reviewedBy?: string;
+  reviewedAt?: string;
+  reviewNote?: string;
 }
 
 export interface PpmMonitoringVisit {
@@ -246,6 +257,8 @@ export interface PpmMonitoringVisit {
   baMonitoringNo?: string;
   visitedAt: string;
   visitTimestamp?: string;
+  termNumber?: number;
+  termLabel?: string;
   officerName: string;
   visitType?: 'Monitoring Rutin' | 'Monitoring Khusus' | 'Tindak Lanjut Temuan';
   gpsLocation?: string;
@@ -276,6 +289,10 @@ export interface PpmMonitoringVisit {
   followUpPic?: 'Mitra' | 'PT Timah' | 'Bersama (Mitra & PT Timah)';
   followUpDeadline?: string;
   followUpStatus?: 'Belum Dimulai' | 'Dalam Proses' | 'Selesai';
+  reviewStatus?: 'Menunggu Persetujuan' | 'Disetujui' | 'Perlu Revisi';
+  reviewedBy?: string;
+  reviewedAt?: string;
+  reviewNote?: string;
 }
 
 export interface PpmLpjReport {
@@ -294,7 +311,13 @@ export interface PpmLpjReport {
   bastUrl?: string;
   finalDocFileName?: string;
   finalDocUrl?: string;
-  verificationStatus: 'Terkirim — Menunggu Pemeriksaan' | 'Terverifikasi';
+  verificationStatus: 'Terkirim — Menunggu Pemeriksaan' | 'Perlu Revisi' | 'Terverifikasi';
+  implementationCheckedBy?: string;
+  implementationCheckedAt?: string;
+  implementationNote?: string;
+  kadivReviewedBy?: string;
+  kadivReviewedAt?: string;
+  kadivReviewNote?: string;
 }
 
 export interface PpmEvaluation {
@@ -367,11 +390,14 @@ export interface PpmPaymentTranche {
   percentage: number;
   amount: number;
   milestoneCondition: string;
-  status: 'Menunggu' | 'Dicairkan';
+  status: 'Menunggu' | 'Menunggu Verifikasi' | 'Dicairkan';
   disbursedAt?: string;
   erpReference?: string;
   verificationNote?: string;
   processedBy?: string;
+  verificationRequestedAt?: string;
+  verificationRequestedBy?: string;
+  verificationRequestNote?: string;
 }
 
 export interface PpmAgreement {

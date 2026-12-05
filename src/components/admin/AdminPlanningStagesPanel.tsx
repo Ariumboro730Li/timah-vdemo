@@ -90,7 +90,7 @@ export const PlanningFormModal: React.FC<{
       onClick={onClose}
     >
       <div
-        className={`bg-white border border-slate-200 rounded-2xl shadow-2xl w-full ${maxWidthClass} max-h-[88vh] flex flex-col overflow-hidden`}
+        className={`bg-white border border-slate-200 rounded-2xl shadow-2xl w-full ${maxWidthClass} max-h-[92vh] flex flex-col overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 border-b border-slate-200 bg-white flex-shrink-0">

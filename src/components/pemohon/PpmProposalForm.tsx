@@ -586,7 +586,7 @@ export const PpmProposalForm: React.FC<PpmProposalFormProps> = ({
       <div className="bg-white border border-slate-200/90 rounded-xl p-6 space-y-4">
         <div>
           <label className="block text-base font-semibold text-slate-950 mb-1.5">
-            Pilih Program PPM yang Sedang Dibuka PT Timah Tbk
+            Program PPM
           </label>
           <select
             value={activeProgram?.id || ''}

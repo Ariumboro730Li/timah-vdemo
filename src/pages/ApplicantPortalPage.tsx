@@ -21,7 +21,7 @@ import {
   savePemohonSnapshot,
   uploadPemohonDocument
 } from '../lib/pemohonApi';
-import { fetchPpmFlow, savePpmFlow } from '../lib/ppmApi';
+import { fetchPpmFlow, formatTrancheLabel, mutatePpmFlow } from '../lib/ppmApi';
 import { getUrlParam, updateUrlParams } from '../lib/urlState';
 import { BrandMark } from '../components/BrandMark';
 import { formatRupiahCompact, formatRupiahFull, StatStrip, StatusBadge } from '../components/admin/AdminPrimitives';
@@ -41,9 +41,23 @@ import { PPM_STAGE_LABELS, PpmCase, PpmFlowSnapshot } from '../types/ppm';
 
 function mapPpmCaseToSubmission(item: PpmCase): PemohonSubmission {
   let mappedStatus: SubmissionStatus = 'Dalam Verifikasi';
-  const hasDisbursed = Boolean(item.agreement?.tranches.some((t) => t.status === 'Dicairkan'));
+  const disbursedTranches = (item.agreement?.tranches || []).filter((t) => t.status === 'Dicairkan');
+  const hasDisbursed = disbursedTranches.length > 0;
+  const pendingVerifTranche = item.agreement?.tranches.find(
+    (t) => t.status === 'Menunggu Verifikasi'
+  );
+  const hasMonitoringActivity =
+    (item.monitoringVisits?.length || 0) > 0 ||
+    (item.progressReports?.length || 0) > 0 ||
+    Boolean(item.lpj);
 
-  if (item.stage === 5 && item.agreement && !hasDisbursed) {
+  if (item.status === 'Selesai') {
+    mappedStatus = 'Selesai';
+  } else if (item.status === 'Ditolak') {
+    mappedStatus = 'Ditolak';
+  } else if (item.status === 'Evaluasi & LPJ' || Boolean(item.evaluation)) {
+    mappedStatus = 'Evaluasi & LPJ';
+  } else if (item.stage === 5 && item.agreement && !hasDisbursed) {
     if (!item.agreement.direksiSign && !item.agreement.applicantSign) {
       mappedStatus = 'Menunggu E-Sign';
     } else if (!item.agreement.applicantSign) {
@@ -53,18 +67,24 @@ function mapPpmCaseToSubmission(item: PpmCase): PemohonSubmission {
     } else {
       mappedStatus = 'Siap Pencairan Termin 1';
     }
+  } else if (pendingVerifTranche) {
+    mappedStatus = `Menunggu Verifikasi Termin ${pendingVerifTranche.termNumber}`;
+  } else if (hasDisbursed) {
+    if (hasMonitoringActivity) {
+      mappedStatus = 'Monitoring Pelaksanaan';
+    } else {
+      const lastLabel = disbursedTranches[disbursedTranches.length - 1]?.label || 'Termin 1';
+      const shortTermin = lastLabel.split('(')[0].trim();
+      mappedStatus = `Pencairan ${shortTermin}`;
+    }
   } else if (item.status === 'Proses Pencairan & SPK') {
     mappedStatus = 'Proses Pencairan & SPK';
   } else if (item.status === 'Perlu Dilengkapi') {
     mappedStatus = 'Perlu Dilengkapi';
-  } else if (item.status === 'Disetujui — Pelaksanaan' || item.status === 'Evaluasi & LPJ') {
-    mappedStatus = 'Disetujui';
+  } else if (item.status === 'Disetujui — Pelaksanaan') {
+    mappedStatus = hasMonitoringActivity ? 'Monitoring Pelaksanaan' : 'Pencairan Termin 1';
   } else if (item.status === 'Layak Bersyarat') {
     mappedStatus = 'Layak Bersyarat';
-  } else if (item.status === 'Ditolak') {
-    mappedStatus = 'Ditolak';
-  } else if (item.status === 'Selesai') {
-    mappedStatus = 'Selesai';
   }
 
   const stageInfo = PPM_STAGE_LABELS[item.stage - 1];
@@ -120,6 +140,8 @@ function mapPpmCaseToSubmission(item: PpmCase): PemohonSubmission {
             : 'E-Sign lengkap — siap pencairan Termin 1 melalui ERP/Bank.'
           : item.status === 'Proses Pencairan & SPK'
           ? 'Bidang Implementasi sedang menyiapkan dokumen kerja sama (SPK/MoU).'
+          : pendingVerifTranche
+          ? `Pemohon telah melaporkan progres & mengajukan verifikasi Termin ${pendingVerifTranche.termNumber}. Menunggu verifikasi Bidang Implementasi.`
           : item.progressReports.length > 0
           ? `Progres terakhir ${item.progressReports[0].percent}% · ${item.monitoringVisits.length} kunjungan monitoring.`
           : 'Pelaksanaan kegiatan & monitoring berkala oleh PT Timah Tbk.';
@@ -176,8 +198,11 @@ function mapPpmCaseToSubmission(item: PpmCase): PemohonSubmission {
           committeeNote: item.assessment.committeeNote
         }
       : undefined,
+    tranches: item.agreement?.tranches,
+    disbursedAmount: disbursedTranches.reduce((s, t) => s + t.amount, 0),
     progressReports: item.progressReports,
-    lpjReport: item.lpj
+    lpjReport: item.lpj,
+    evaluation: item.evaluation || undefined
   };
 }
 
@@ -224,6 +249,9 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
   const [typeFilter, setTypeFilter] = useState<'Semua' | SubmissionType>('Semua');
   const [selectedSubmissionId, setSelectedSubmissionId] = useState<string | null>(() =>
     getUrlParam('id')
+  );
+  const [detailModalTab, setDetailModalTab] = useState<'perjanjian' | 'tahapan' | 'dokumen'>(
+    'tahapan'
   );
 
   useEffect(() => {
@@ -293,11 +321,10 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
     Boolean(ppmFlow?.cases.some((c) => c.id === submissionId));
 
   const persistPpmCases = async (updater: (all: PpmCase[]) => PpmCase[]) => {
-    if (!ppmFlow) return;
-    const saved = await savePpmFlow({
-      ...ppmFlow,
-      cases: updater(ppmFlow.cases)
-    });
+    const saved = await mutatePpmFlow((latest) => ({
+      ...latest,
+      cases: updater(latest.cases)
+    }));
     setPpmFlow(saved);
   };
 
@@ -547,6 +574,88 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
     );
   };
 
+  const handleUpdateProgress = async (submissionId: string, updatedItem: ProgressReportItem) => {
+    if (isPpmSubmission(submissionId)) {
+      await persistPpmCases((all) =>
+        all.map((sub) =>
+          sub.id !== submissionId
+            ? sub
+            : {
+                ...sub,
+                progressReports: sub.progressReports.map((pr) =>
+                  pr.id === updatedItem.id ? updatedItem : pr
+                )
+              }
+        )
+      );
+      return;
+    }
+
+    await persistSubmissions((all) =>
+      all.map((sub) => {
+        if (sub.id !== submissionId) return sub;
+        return {
+          ...sub,
+          progressReports: sub.progressReports.map((pr) =>
+            pr.id === updatedItem.id ? updatedItem : pr
+          )
+        };
+      })
+    );
+  };
+
+  const handleRequestNextTranche = async (
+    submissionId: string,
+    trancheId: string,
+    requestNote: string
+  ) => {
+    if (!isPpmSubmission(submissionId)) return;
+    const today = new Date().toISOString().slice(0, 10);
+    await persistPpmCases((all) =>
+      all.map((sub) => {
+        if (sub.id !== submissionId || !sub.agreement) return sub;
+        const targetTranche = sub.agreement.tranches.find((t) => t.id === trancheId);
+        if (!targetTranche) return sub;
+        const nextTranches = sub.agreement.tranches.map((t) =>
+          t.id === trancheId
+            ? {
+                ...t,
+                status: 'Menunggu Verifikasi' as const,
+                verificationRequestedAt: today,
+                verificationRequestedBy: session.name,
+                verificationRequestNote:
+                  requestNote.trim() ||
+                  `Pemohon telah melaksanakan kegiatan & melaporkan progres sebelum verifikasi ${targetTranche.label}.`
+              }
+            : t
+        );
+        return {
+          ...sub,
+          agreement: {
+            ...sub.agreement,
+            tranches: nextTranches
+          },
+          reviewerNote: `Pemohon (${session.name}) mengajukan Verifikasi ${targetTranche.label} beserta laporan progres & bukti pelaksanaan pada ${today}. Status: Menunggu Verifikasi Termin ${targetTranche.termNumber}.`,
+          history: [
+            ...(sub.history || []),
+            {
+              id: `chist-${Date.now()}`,
+              stage: 'Pelaksanaan & Pencairan Termin',
+              decision: `Menunggu Verifikasi Termin ${targetTranche.termNumber}`,
+              actorName: session.name,
+              note:
+                requestNote.trim() ||
+                `Laporan progres & bukti pelaksanaan dikirim untuk pengajuan verifikasi ${targetTranche.label}.`,
+              actedAt: `${today} ${new Date().toTimeString().slice(0, 5)} WIB`,
+              timestampMs: Date.now(),
+              tone: 'amber' as const
+            }
+          ]
+        };
+      })
+    );
+  };
+
   const handleApplicantEsign = async (caseId: string) => {
     if (!esignAgreed) {
       setActionBanner({
@@ -601,6 +710,7 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
 
   const handleSubmitLpj = async (submissionId: string, report: LpjReport) => {
     if (isPpmSubmission(submissionId)) {
+      const stamp = `${new Date().toISOString().slice(0, 10)} ${new Date().toTimeString().slice(0, 5)} WIB`;
       await persistPpmCases((all) =>
         all.map((sub) =>
           sub.id !== submissionId
@@ -611,7 +721,20 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
                 status: 'Evaluasi & LPJ',
                 lpj: report,
                 reviewerNote:
-                  'LPJ Program PPM telah dikirim oleh pemohon. Menunggu verifikasi akhir lapangan dan evaluasi capaian KPI oleh PT Timah Tbk.'
+                  'LPJ Akhir telah dikirim oleh Pemohon/Mitra. Menunggu pemeriksaan kelengkapan Bidang Implementasi, verifikasi output Tim Lapangan, persetujuan Kepala Divisi, dan evaluasi BP / Tim Monev.',
+                history: [
+                  ...(sub.history || []),
+                  {
+                    id: `chist-${Date.now()}`,
+                    stage: 'Pelaporan Akhir & LPJ',
+                    decision: 'LPJ Akhir Dikirim',
+                    actorName: session.name,
+                    note: `Pemohon mengirim LPJ Akhir (Total realisasi Rp ${report.totalSpent.toLocaleString('id-ID')}) beserta lampiran dokumen pertanggungjawaban.`,
+                    actedAt: stamp,
+                    timestampMs: Date.now(),
+                    tone: 'amber' as const
+                  }
+                ]
               }
         )
       );
@@ -647,13 +770,6 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
   }[] = [
     { key: 'status', label: 'Status Pengajuan', icon: ClipboardList },
     { key: 'ajukan', label: 'Buat Pengajuan', icon: FilePlus2 },
-    {
-      key: 'persyaratan',
-      label: 'Lengkapi Persyaratan',
-      icon: Upload,
-      badge: pendingRequirementsCount > 0 ? pendingRequirementsCount : undefined
-    },
-    { key: 'seleksi', label: 'Hasil Seleksi', icon: Award },
     { key: 'progres_lpj', label: 'Progres & LPJ', icon: ClipboardCheck },
     { key: 'profil', label: 'Profil Saya', icon: UserCircle2 }
   ];
@@ -729,20 +845,33 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
   );
 
   const renderStatusSection = () => {
-    const approvedCount = mySubmissions.filter(
-      (s) => s.status === 'Disetujui' || s.status === 'Layak Bersyarat' || s.status === 'Selesai'
-    ).length;
+    const isApprovedOrRunningStatus = (st: string) =>
+      st === 'Disetujui' ||
+      st === 'Layak Bersyarat' ||
+      st === 'Selesai' ||
+      st === 'Monitoring Pelaksanaan' ||
+      st === 'Evaluasi & LPJ' ||
+      st.startsWith('Pencairan Termin') ||
+      st.startsWith('Menunggu Verifikasi Termin');
+
+    const approvedCount = mySubmissions.filter((s) => isApprovedOrRunningStatus(s.status)).length;
     const inProcessCount = mySubmissions.filter(
       (s) => s.status === 'Menunggu Verifikasi' || s.status === 'Dalam Verifikasi'
     ).length;
 
-    // Tampilan Detail Pengajuan (non-table) ketika pemohon klik tombol Detail
+    const activeLinkedPpm = activeSubmission
+      ? ppmFlow?.cases.find((c) => c.id === activeSubmission.id)
+      : undefined;
+    const hasActiveAgreement = Boolean(activeLinkedPpm?.agreement);
+    const resolvedDetailTab =
+      detailModalTab === 'perjanjian' && !hasActiveAgreement ? 'tahapan' : detailModalTab;
+
     // Modal Detail Pengajuan (terbuka saat user klik Detail pada baris tabel)
     const activeSubmissionModal = activeSubmission ? (
       <PlanningFormModal
         open={true}
         title={`Detail Pengajuan · ${activeSubmission.ticketNo}`}
-        maxWidthClass="max-w-4xl h-[88vh]"
+        maxWidthClass="max-w-5xl h-[90vh]"
         onClose={() => {
           setSelectedSubmissionId(null);
           updateUrlParams({ tab: 'status', id: null });
@@ -776,20 +905,43 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-              <div className="bg-slate-50 rounded-lg p-3.5">
+            <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+              <div>
                 <div className="text-slate-500">Dana Diajukan</div>
                 <div className="mt-1 font-bold text-slate-950 tabular-nums">
                   {formatRupiahFull(activeSubmission.requestedAmount)}
                 </div>
               </div>
-              <div className="bg-slate-50 rounded-lg p-3.5">
+              <div>
+                <div className="text-slate-500">Dana Disetujui</div>
+                {(() => {
+                  const approvedAmt =
+                    activeSubmission.selectionResult?.approvedAmount ||
+                    ppmFlow?.cases.find((c) => c.id === activeSubmission.id)?.assessment
+                      ?.approvedAmount ||
+                    0;
+                  if (activeSubmission.status === 'Ditolak') {
+                    return <div className="mt-1 font-semibold text-rose-700">Ditolak</div>;
+                  }
+                  if (approvedAmt > 0) {
+                    return (
+                      <div className="mt-1 font-bold text-emerald-700 tabular-nums">
+                        {formatRupiahFull(approvedAmt)}
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="mt-1 font-medium text-slate-500">Menunggu persetujuan</div>
+                  );
+                })()}
+              </div>
+              <div>
                 <div className="text-slate-500">Tanggal Pengajuan</div>
                 <div className="mt-1 font-semibold text-slate-950">
                   {activeSubmission.submittedAt}
                 </div>
               </div>
-              <div className="bg-slate-50 rounded-lg p-3.5">
+              <div>
                 <div className="text-slate-500">Lokasi</div>
                 <div className="mt-1 font-semibold text-slate-950">
                   {activeSubmission.locationDetail}, {activeSubmission.region}
@@ -814,17 +966,8 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
                     Lengkapi Persyaratan Sekarang
                   </button>
                 )}
-                {activeSubmission.selectionResult && (
-                  <button
-                    type="button"
-                    onClick={() => handleNavClick('seleksi')}
-                    className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-sm font-semibold cursor-pointer"
-                  >
-                    Lihat Hasil Seleksi
-                  </button>
-                )}
-                {(activeSubmission.status === 'Disetujui' ||
-                  activeSubmission.status === 'Layak Bersyarat') && (
+                
+                {isApprovedOrRunningStatus(activeSubmission.status) && (
                   <button
                     type="button"
                     onClick={() => {
@@ -839,11 +982,51 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
               </div>
             </div>
 
-            {/* Perjanjian Kerja Sama (SPK/MoU), E-Sign Pemohon & Status Pencairan Termin */}
-            {(() => {
-              const linkedPpm = ppmFlow?.cases.find((c) => c.id === activeSubmission.id);
-              const agreement = linkedPpm?.agreement;
-              if (!linkedPpm || !agreement) return null;
+            {/* Tabs: Perjanjian & Termin | Tahapan Proses | Dokumen */}
+            <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+              {hasActiveAgreement && (
+                <button
+                  type="button"
+                  onClick={() => setDetailModalTab('perjanjian')}
+                  className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                    resolvedDetailTab === 'perjanjian'
+                      ? 'bg-[#0B1F33] text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  Perjanjian &amp; Termin
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setDetailModalTab('tahapan')}
+                className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                  resolvedDetailTab === 'tahapan'
+                    ? 'bg-[#0B1F33] text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                Tahapan Proses
+              </button>
+              <button
+                type="button"
+                onClick={() => setDetailModalTab('dokumen')}
+                className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                  resolvedDetailTab === 'dokumen'
+                    ? 'bg-[#0B1F33] text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                Dokumen ({activeSubmission.documents.length})
+              </button>
+            </div>
+
+            {/* Tab 1: Perjanjian Kerja Sama (SPK/MoU), E-Sign Pemohon & Status Pencairan Termin */}
+            {resolvedDetailTab === 'perjanjian' &&
+              (() => {
+                const linkedPpm = activeLinkedPpm;
+                const agreement = linkedPpm?.agreement;
+                if (!linkedPpm || !agreement) return null;
 
               const totalDisbursed = agreement.tranches
                 .filter((t) => t.status === 'Dicairkan')
@@ -975,123 +1158,146 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
                       </span>
                     </div>
                     <div className="divide-y divide-slate-200 border border-slate-200 rounded-lg">
-                      {agreement.tranches.map((tr) => (
-                        <div
-                          key={tr.id}
-                          className="px-4 py-3 flex flex-wrap items-center justify-between gap-2"
-                        >
-                          <div>
-                            <div className="font-medium text-slate-950">
-                              {tr.label} ({tr.percentage}%) — {formatRupiahFull(tr.amount)}
-                            </div>
-                            <div className="text-slate-600">{tr.milestoneCondition}</div>
-                            {tr.erpReference && (
-                              <div className="text-emerald-800 font-medium">
-                                Dicairkan {tr.disbursedAt} · Ref: <code>{tr.erpReference}</code>
+                      {agreement.tranches.map((tr, idx) => {
+                        const prevDisbursed =
+                          idx === 0 ? true : agreement.tranches[idx - 1].status === 'Dicairkan';
+                        const displayStatus =
+                          tr.status === 'Dicairkan'
+                            ? 'Dicairkan'
+                            : tr.status === 'Menunggu Verifikasi'
+                            ? 'Menunggu Verifikasi'
+                            : tr.termNumber === 1
+                            ? 'Belum Dicairkan'
+                            : prevDisbursed
+                            ? 'Belum Diajukan'
+                            : 'Terjadwal';
+                        return (
+                          <div
+                            key={tr.id}
+                            className="px-4 py-3 flex flex-wrap items-center justify-between gap-2"
+                          >
+                            <div>
+                              <div className="font-medium text-slate-950">
+                                {formatTrancheLabel(
+                                  tr.label,
+                                  tr.termNumber,
+                                  agreement.tranches.length
+                                )}{' '}
+                                ({tr.percentage}%) — {formatRupiahFull(tr.amount)}
                               </div>
-                            )}
+                              <div className="text-slate-600">{tr.milestoneCondition}</div>
+                              {tr.erpReference && (
+                                <div className="text-emerald-800 font-medium">
+                                  Dicairkan {tr.disbursedAt} · Ref: <code>{tr.erpReference}</code>
+                                </div>
+                              )}
+                            </div>
+                            <StatusBadge value={displayStatus} />
                           </div>
-                          <StatusBadge value={tr.status} />
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
               );
             })()}
 
-            <div>
-              <h2 className="text-base font-semibold text-slate-950 mb-3">
-                Tahapan Proses Pengajuan
-              </h2>
-              <div className="space-y-3">
-                {activeSubmission.timeline.map((step, idx) => (
-                  <div key={idx} className="flex items-start gap-3">
-                    <div className="mt-0.5 flex-shrink-0">
-                      {step.status === 'selesai' ? (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-700" />
-                      ) : step.status === 'aktif' ? (
-                        <Clock className="w-5 h-5 text-amber-700" />
-                      ) : (
-                        <div className="w-5 h-5 rounded-full border-2 border-slate-300" />
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0 border-b border-slate-100 pb-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span
-                          className={`text-sm font-semibold ${
-                            step.status === 'menunggu' ? 'text-slate-500' : 'text-slate-950'
-                          }`}
-                        >
-                          {step.step}
-                        </span>
-                        <span className="text-sm text-slate-500">{step.date}</span>
-                      </div>
-                      <p className="mt-0.5 text-sm text-slate-600">{step.note}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="border-t border-slate-200 pt-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-base font-semibold text-slate-950">
-                  Proposal & Dokumen Terunggah ({activeSubmission.documents.length})
+            {resolvedDetailTab === 'tahapan' && (
+              <div>
+                <h2 className="text-base font-semibold text-slate-950 mb-3">
+                  Tahapan Proses Pengajuan
                 </h2>
-                <label className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 px-3.5 py-2 text-sm font-semibold text-slate-900 cursor-pointer">
-                  <Upload className="w-4 h-4" />
-                  <span>
-                    {uploadingKey === `extra-${activeSubmission.id}`
-                      ? 'Mengunggah...'
-                      : 'Tambah Dokumen'}
-                  </span>
-                  <input
-                    type="file"
-                    accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx"
-                    disabled={uploadingKey === `extra-${activeSubmission.id}`}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = '';
-                      if (file) handleUploadExtraDoc(activeSubmission.id, file);
-                    }}
-                    className="hidden"
-                  />
-                </label>
+                <div className="space-y-3">
+                  {activeSubmission.timeline.map((step, idx) => (
+                    <div key={idx} className="flex items-start gap-3">
+                      <div className="mt-0.5 flex-shrink-0">
+                        {step.status === 'selesai' ? (
+                          <CheckCircle2 className="w-5 h-5 text-emerald-700" />
+                        ) : step.status === 'aktif' ? (
+                          <Clock className="w-5 h-5 text-amber-700" />
+                        ) : (
+                          <div className="w-5 h-5 rounded-full border-2 border-slate-300" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0 border-b border-slate-100 pb-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span
+                            className={`text-sm font-semibold ${
+                              step.status === 'menunggu' ? 'text-slate-500' : 'text-slate-950'
+                            }`}
+                          >
+                            {step.step}
+                          </span>
+                          <span className="text-sm text-slate-500">{step.date}</span>
+                        </div>
+                        <p className="mt-0.5 text-sm text-slate-600">{step.note}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
+            )}
 
-              <div className="border border-slate-200 rounded-lg divide-y divide-slate-200">
-                {activeSubmission.documents.map((doc) => (
-                  <div
-                    key={doc.id}
-                    className="px-4 py-3 flex items-center justify-between gap-3 text-sm"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <FileText className="w-4 h-4 text-slate-500 flex-shrink-0" />
-                      <div className="min-w-0">
-                        <div className="font-medium text-slate-900 truncate">{doc.label}</div>
-                        <div className="text-slate-600 truncate">
-                          {doc.url ? (
-                            <a
-                              href={doc.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-sky-800 hover:underline"
-                            >
-                              {doc.fileName}
-                            </a>
-                          ) : (
-                            doc.fileName
-                          )}{' '}
-                          · {doc.sizeLabel}
+            {resolvedDetailTab === 'dokumen' && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-base font-semibold text-slate-950">
+                    Proposal &amp; Dokumen Terunggah ({activeSubmission.documents.length})
+                  </h2>
+                  <label className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 px-3.5 py-2 text-sm font-semibold text-slate-900 cursor-pointer">
+                    <Upload className="w-4 h-4" />
+                    <span>
+                      {uploadingKey === `extra-${activeSubmission.id}`
+                        ? 'Mengunggah...'
+                        : 'Tambah Dokumen'}
+                    </span>
+                    <input
+                      type="file"
+                      accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx"
+                      disabled={uploadingKey === `extra-${activeSubmission.id}`}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (file) handleUploadExtraDoc(activeSubmission.id, file);
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                <div className="border border-slate-200 rounded-lg divide-y divide-slate-200">
+                  {activeSubmission.documents.map((doc) => (
+                    <div
+                      key={doc.id}
+                      className="px-4 py-3 flex items-center justify-between gap-3 text-sm"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <FileText className="w-4 h-4 text-slate-500 flex-shrink-0" />
+                        <div className="min-w-0">
+                          <div className="font-medium text-slate-900 truncate">{doc.label}</div>
+                          <div className="text-slate-600 truncate">
+                            {doc.url ? (
+                              <a
+                                href={doc.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-sky-800 hover:underline"
+                              >
+                                {doc.fileName}
+                              </a>
+                            ) : (
+                              doc.fileName
+                            )}{' '}
+                            · {doc.sizeLabel}
+                          </div>
                         </div>
                       </div>
+                      <span className="text-slate-500 flex-shrink-0">{doc.uploadedAt}</span>
                     </div>
-                    <span className="text-slate-500 flex-shrink-0">{doc.uploadedAt}</span>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </PlanningFormModal>
@@ -1197,7 +1403,7 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
                     <th className="py-3 px-4 font-semibold">No. Tiket</th>
                     <th className="py-3 px-4 font-semibold">Judul & Jenis Pengajuan</th>
                     <th className="py-3 px-4 font-semibold">Tanggal</th>
-                    <th className="py-3 px-4 font-semibold text-right">Dana Diajukan</th>
+                    <th className="py-3 px-4 font-semibold text-right">Dana</th>
                     <th className="py-3 px-4 font-semibold">Tahap Saat Ini</th>
                     <th className="py-3 px-4 font-semibold">Status</th>
                     <th className="py-3 px-4 font-semibold text-right">Aksi</th>
@@ -1237,8 +1443,35 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
                         <td className="py-3.5 px-4 text-slate-700 whitespace-nowrap">
                           {sub.submittedAt}
                         </td>
-                        <td className="py-3.5 px-4 text-right font-semibold text-slate-950 tabular-nums whitespace-nowrap">
-                          {formatRupiahFull(sub.requestedAmount)}
+                        <td className="py-3.5 px-4 text-right tabular-nums whitespace-nowrap">
+                          <div className="font-semibold text-slate-950">
+                            {formatRupiahFull(sub.requestedAmount)}
+                          </div>
+                          {(() => {
+                            const approvedAmt =
+                              sub.selectionResult?.approvedAmount ||
+                              linkedPpm?.assessment?.approvedAmount ||
+                              0;
+                            if (sub.status === 'Ditolak') {
+                              return (
+                                <div className="text-xs font-medium text-rose-600 mt-0.5">
+                                  Ditolak
+                                </div>
+                              );
+                            }
+                            if (approvedAmt > 0) {
+                              return (
+                                <div className="text-xs font-medium text-emerald-700 mt-0.5">
+                                  Disetujui: {formatRupiahFull(approvedAmt)}
+                                </div>
+                              );
+                            }
+                            return (
+                              <div className="text-xs text-slate-400 mt-0.5">
+                                Menunggu persetujuan
+                              </div>
+                            );
+                          })()}
                         </td>
                         <td className="py-3.5 px-4 text-slate-700">{sub.currentStage}</td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
@@ -1249,6 +1482,7 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
                             type="button"
                             onClick={() => {
                               setSelectedSubmissionId(sub.id);
+                              setDetailModalTab(linkedPpm?.agreement ? 'perjanjian' : 'tahapan');
                               updateUrlParams({ tab: 'status', id: sub.id });
                               setActionBanner(null);
                             }}
@@ -1637,8 +1871,11 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
           ) : activeNav === 'progres_lpj' ? (
             <ProgressAndLpjSection
               submissions={mySubmissions}
+              applicantName={session.name}
               initialSubmissionId={progressTargetId}
               onAddProgress={handleAddProgress}
+              onUpdateProgress={handleUpdateProgress}
+              onRequestNextTranche={handleRequestNextTranche}
               onSubmitLpj={handleSubmitLpj}
             />
           ) : (

@@ -409,18 +409,26 @@ export const AdminPlanningWorkspace: React.FC<AdminPlanningWorkspaceProps> = ({
     const allRoadmaps = flow.roadmaps || [];
     const allSms = flow.socialMappings || [];
 
-    // Utamakan Social Mapping yang sudah dipilih user; jika belum dipilih, ambil 1 dari data Social Mapping yang ada
-    let chosenSms = allSms.filter((sm) => prgSocialMappingIds.includes(sm.id));
-    if (chosenSms.length === 0 && allSms.length > 0) {
-      chosenSms = [pickRandom(allSms)];
-    }
-    const primarySm = chosenSms[0] || null;
-
-    // Utamakan Roadmap yang dipilih user, atau roadmap induk dari Social Mapping yang dipilih
+    // Utamakan Roadmap yang dipilih user; jika belum dipilih, utamakan roadmap yang punya Social Mapping
+    const roadmapsWithSm = allRoadmaps.filter((rm) =>
+      allSms.some((sm) => sm.roadmapId === rm.id)
+    );
     const selectedRoadmap =
       allRoadmaps.find((rm) => rm.id === prgRoadmapId) ||
-      (primarySm?.roadmapId ? allRoadmaps.find((rm) => rm.id === primarySm.roadmapId) : null) ||
+      (roadmapsWithSm.length > 0 ? pickRandom(roadmapsWithSm) : null) ||
       (allRoadmaps.length > 0 ? pickRandom(allRoadmaps) : null);
+
+    // Filter Social Mapping strictly mengikuti Roadmap yang dipilih
+    const roadmapSms = selectedRoadmap
+      ? allSms.filter((sm) => sm.roadmapId === selectedRoadmap.id)
+      : [];
+
+    // Utamakan Social Mapping yang sudah dipilih user & sesuai Roadmap; jika belum, ambil 1 dari Roadmap tersebut
+    let chosenSms = roadmapSms.filter((sm) => prgSocialMappingIds.includes(sm.id));
+    if (chosenSms.length === 0 && roadmapSms.length > 0) {
+      chosenSms = [pickRandom(roadmapSms)];
+    }
+    const primarySm = chosenSms[0] || null;
 
     const pilar =
       primarySm?.recommendedPilar || selectedRoadmap?.priorityPilar || pickRandom(PILAR_OPTIONS);
@@ -469,7 +477,7 @@ export const AdminPlanningWorkspace: React.FC<AdminPlanningWorkspaceProps> = ({
     setPrgKpi(`Minimal ${beneficiaries} penerima manfaat terlibat aktif dan ${output}.`);
     setPrgCriteria(criteria);
     if (selectedRoadmap) setPrgRoadmapId(selectedRoadmap.id);
-    if (chosenSms.length > 0) setPrgSocialMappingIds(chosenSms.map((s) => s.id));
+    setPrgSocialMappingIds(chosenSms.map((s) => s.id));
     setPrgTocInput(
       `Alokasi anggaran RKAP (ditetapkan di menu RKAP), pendamping lapangan, serta sarana produksi/pelatihan.`
     );
@@ -1079,7 +1087,7 @@ export const AdminPlanningWorkspace: React.FC<AdminPlanningWorkspaceProps> = ({
           <PlanningFormModal
             open={true}
             title={`Detail Program · ${prg.code}`}
-            maxWidthClass="max-w-6xl h-[88vh]"
+            maxWidthClass="max-w-[95vw] xl:max-w-[1520px] h-[90vh]"
             bodyClassName="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden text-sm"
             onClose={() => {
               setSelectedProgramId(null);
@@ -1663,8 +1671,8 @@ export const AdminPlanningWorkspace: React.FC<AdminPlanningWorkspaceProps> = ({
                 )}
               </div>
 
-              {/* Sisi Kanan (20%): Riwayat Approval langsung dari prg.history[] — scroll terpisah */}
-              <aside className="lg:w-1/5 flex-shrink-0 min-h-0 overflow-y-auto p-5 lg:border-l lg:border-slate-200 bg-[#FAFAF8]/60 space-y-3 text-sm">
+              {/* Sisi Kanan: Riwayat Approval langsung dari prg.history[] — scroll terpisah */}
+              <aside className="lg:w-[320px] xl:w-[340px] flex-shrink-0 min-h-0 overflow-y-auto p-5 lg:border-l lg:border-slate-200 bg-[#FAFAF8]/60 space-y-3 text-sm">
                 <div className="font-bold text-slate-950">Riwayat Approval</div>
                 {(() => {
                   const items = [...(prg.history || [])].sort(
@@ -1805,6 +1813,16 @@ export const AdminPlanningWorkspace: React.FC<AdminPlanningWorkspaceProps> = ({
             <RefreshCw className="w-4 h-4" />
             <span>Muat Ulang</span>
           </button>
+          {canPlan && (
+            <button
+              type="button"
+              onClick={() => setShowNewForm(true)}
+              className="px-4 py-2 rounded-lg bg-[#0B1F33] hover:bg-[#132F4C] text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Tambah Program</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -1828,13 +1846,23 @@ export const AdminPlanningWorkspace: React.FC<AdminPlanningWorkspaceProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
             <div className="md:col-span-2">
               <label className="block font-medium text-slate-800 mb-1">
-                Referensi Roadmap (Opsional)
+                Referensi Roadmap
               </label>
               <select
                 value={prgRoadmapId}
                 onChange={(e) => {
                   const id = e.target.value;
                   setPrgRoadmapId(id);
+                  // Reset/filter Social Mapping agar hanya menyisakan yang terhubung ke Roadmap terpilih
+                  setPrgSocialMappingIds((prev) =>
+                    id
+                      ? prev.filter((smId) =>
+                          (flow.socialMappings || []).some(
+                            (sm) => sm.id === smId && sm.roadmapId === id
+                          )
+                        )
+                      : []
+                  );
                   const rm = (flow.roadmaps || []).find((x) => x.id === id);
                   if (rm) setPrgPilar(rm.priorityPilar);
                 }}
@@ -1845,55 +1873,91 @@ export const AdminPlanningWorkspace: React.FC<AdminPlanningWorkspaceProps> = ({
                     ? '-- Pilih Roadmap Acuan --'
                     : '-- Belum ada Roadmap (buat di tab Roadmap terlebih dahulu) --'}
                 </option>
-                {(flow.roadmaps || []).map((rm) => (
-                  <option key={rm.id} value={rm.id}>
-                    {rm.code} — {rm.title} ({rm.priorityPilar})
-                  </option>
-                ))}
+                {(flow.roadmaps || []).map((rm) => {
+                  const smCount = (flow.socialMappings || []).filter(
+                    (sm) => sm.roadmapId === rm.id
+                  ).length;
+                  return (
+                    <option key={rm.id} value={rm.id}>
+                      {rm.code} — {rm.title} ({rm.priorityPilar} · {smCount} Social Mapping)
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
             <div className="md:col-span-2">
               <label className="block font-medium text-slate-800 mb-1.5">
-                Referensi Social Mapping — bisa pilih lebih dari satu (Opsional)
+                Referensi Social Mapping — sesuai Roadmap terpilih (bisa pilih lebih dari satu)
               </label>
-              {(flow.socialMappings || []).length > 0 ? (
-                <div className="flex flex-wrap gap-2">
-                  {(flow.socialMappings || []).map((sm) => {
-                    const active = prgSocialMappingIds.includes(sm.id);
-                    return (
-                      <button
-                        key={sm.id}
-                        type="button"
-                        onClick={() => {
-                          const next = active
-                            ? prgSocialMappingIds.filter((x) => x !== sm.id)
-                            : [...prgSocialMappingIds, sm.id];
-                          setPrgSocialMappingIds(next);
-                          if (!active && next.length === 1) {
-                            setPrgRegion(sm.region);
-                            setPrgLocation(`${sm.district}, ${sm.region}`);
-                            setPrgPilar(sm.recommendedPilar);
-                            if (sm.roadmapId && !prgRoadmapId) setPrgRoadmapId(sm.roadmapId);
-                          }
-                        }}
-                        className={`px-3 py-1.5 rounded-lg border text-sm font-medium cursor-pointer ${
-                          active
-                            ? 'bg-[#072924] text-white border-[#072924]'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                        }`}
-                      >
-                        {sm.code} · {sm.title || `${sm.district}, ${sm.region}`} (Skor{' '}
-                        {sm.priorityScore})
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
+              {!prgRoadmapId ? (
                 <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3.5 py-2.5 text-slate-500">
-                  Belum ada data Social Mapping. Tambahkan di tab Social Mapping terlebih dahulu.
+                  Pilih <strong>Referensi Roadmap</strong> terlebih dahulu untuk menampilkan daftar
+                  Social Mapping yang terkait.
                 </div>
-              )}
+              ) : (() => {
+                const roadmapSms = (flow.socialMappings || []).filter(
+                  (sm) => sm.roadmapId === prgRoadmapId
+                );
+                if (roadmapSms.length === 0) {
+                  return (
+                    <div className="rounded-lg border border-dashed border-amber-300 bg-amber-50/70 px-3.5 py-2.5 text-amber-800">
+                      Belum ada Social Mapping yang terhubung ke Roadmap ini. Tambahkan di tab{' '}
+                      <strong>Social Mapping</strong> dengan memilih Roadmap ini terlebih dahulu.
+                    </div>
+                  );
+                }
+                return (
+                  <div className="flex flex-wrap gap-2">
+                    {roadmapSms.map((sm) => {
+                      const active = prgSocialMappingIds.includes(sm.id);
+                      const linkedPrograms = (flow.programs || []).filter(
+                        (p) =>
+                          p.socialMappingId === sm.id ||
+                          (p.socialMappingIds || []).includes(sm.id)
+                      );
+                      return (
+                        <button
+                          key={sm.id}
+                          type="button"
+                          onClick={() => {
+                            const next = active
+                              ? prgSocialMappingIds.filter((x) => x !== sm.id)
+                              : [...prgSocialMappingIds, sm.id];
+                            setPrgSocialMappingIds(next);
+                            if (!active && next.length === 1) {
+                              setPrgRegion(sm.region);
+                              setPrgLocation(`${sm.district}, ${sm.region}`);
+                              setPrgPilar(sm.recommendedPilar);
+                            }
+                          }}
+                          className={`px-3 py-1.5 rounded-lg border text-sm font-medium text-left cursor-pointer inline-flex flex-wrap items-center gap-1.5 ${
+                            active
+                              ? 'bg-[#072924] text-white border-[#072924]'
+                              : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                          }`}
+                        >
+                          <span>
+                            {sm.code} · {sm.title || `${sm.district}, ${sm.region}`} (Skor{' '}
+                            {sm.priorityScore})
+                          </span>
+                          {linkedPrograms.length > 0 && (
+                            <span
+                              className={`text-xs px-1.5 py-0.5 rounded font-semibold ${
+                                active
+                                  ? 'bg-white/15 text-emerald-100'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              Program: {linkedPrograms.map((p) => p.code).join(', ')}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
             </div>
 
             <div className="md:col-span-2">

@@ -4,7 +4,9 @@ import {
   ClipboardCheck,
   FilePlus2,
   FileText,
-  MapPin
+  Lock,
+  MapPin,
+  Sparkles
 } from 'lucide-react';
 import {
   PpmCase,
@@ -14,6 +16,7 @@ import {
 } from '../../types/ppm';
 import { formatRupiahFull, StatusBadge } from './AdminPrimitives';
 import { parseRupiahInput, RupiahInput } from '../RupiahInput';
+import { formatTrancheLabel } from '../../lib/ppmApi';
 import { AdminPpmAgreementPanel } from './AdminPpmAgreementPanel';
 import { PlanningFormModal } from './AdminPlanningStagesPanel';
 
@@ -26,11 +29,14 @@ interface AdminPpmCaseDetailModalProps {
   saving: boolean;
   feedback: { type: 'ok' | 'err'; text: string } | null;
   onClose: () => void;
-  onPersistFlow: (next: PpmFlowSnapshot, okMessage: string) => Promise<void>;
+  onPersistFlow: (
+    next: PpmFlowSnapshot | ((latest: PpmFlowSnapshot) => PpmFlowSnapshot),
+    okMessage: string
+  ) => Promise<void>;
   onError: (message: string) => void;
 }
 
-type CaseDetailTab = 'proposal' | 'berkas' | 'penilaian' | 'pelaksanaan';
+type CaseDetailTab = 'proposal' | 'berkas' | 'penilaian' | 'kontrak' | 'progres_lpj';
 
 function nowDateTime(): { label: string; ms: number } {
   const d = new Date();
@@ -49,14 +55,29 @@ function parseTimestampMs(raw?: string, fallbackMs = 0): number {
 }
 
 function getEffectiveCaseStatus(c: PpmCase): string {
+  if (c.status === 'Selesai' || c.status === 'Ditolak') return c.status;
+  if (c.status === 'Evaluasi & LPJ' || Boolean(c.evaluation)) return 'Evaluasi & LPJ';
   if (c.stage === 5 && c.agreement) {
-    const hasDisbursed = c.agreement.tranches.some((t) => t.status === 'Dicairkan');
-    if (!hasDisbursed) {
+    const disbursedTranches = c.agreement.tranches.filter((t) => t.status === 'Dicairkan');
+    if (disbursedTranches.length === 0) {
       if (!c.agreement.direksiSign && !c.agreement.applicantSign) return 'Menunggu E-Sign';
       if (!c.agreement.direksiSign) return 'Menunggu E-Sign Direksi';
       if (!c.agreement.applicantSign) return 'Menunggu E-Sign Pemohon';
       return 'Siap Pencairan Termin 1';
     }
+    const pendingVerifTranche = c.agreement.tranches.find(
+      (t) => t.status === 'Menunggu Verifikasi'
+    );
+    if (pendingVerifTranche) {
+      return `Menunggu Verifikasi Termin ${pendingVerifTranche.termNumber}`;
+    }
+    const hasMonitoring =
+      (c.monitoringVisits?.length || 0) > 0 ||
+      (c.progressReports?.length || 0) > 0 ||
+      Boolean(c.lpj);
+    if (hasMonitoring) return 'Monitoring Pelaksanaan';
+    const lastLabel = disbursedTranches[disbursedTranches.length - 1]?.label || 'Termin 1';
+    return `Pencairan ${lastLabel.split('(')[0].trim()}`;
   }
   return c.status;
 }
@@ -81,10 +102,48 @@ export const AdminPpmCaseDetailModal: React.FC<AdminPpmCaseDetailModalProps> = (
   const canKomiteDecide = isSuperAdmin || roleLower.includes('komite');
   const canDireksiApprove =
     isSuperAdmin || roleLower.includes('direksi') || roleLower.includes('kepala divisi');
+  const canMonevEvaluate =
+    isSuperAdmin ||
+    roleLower.includes('perencanaan') ||
+    roleLower.includes('reviewer') ||
+    roleLower.includes('implementasi');
 
-  const [tab, setTab] = useState<CaseDetailTab>(() =>
-    activeCase.stage >= 5 ? 'pelaksanaan' : 'proposal'
-  );
+  const [tab, setTab] = useState<CaseDetailTab>(() => {
+    if (activeCase.stage < 5) return 'proposal';
+    const hasPendingProgress = activeCase.progressReports.some(
+      (pr) => !pr.reviewStatus || pr.reviewStatus === 'Menunggu Persetujuan'
+    );
+    const hasPendingMonitoring = activeCase.monitoringVisits.some(
+      (mv) => !mv.reviewStatus || mv.reviewStatus === 'Menunggu Persetujuan'
+    );
+    if (
+      activeCase.status === 'Evaluasi & LPJ' &&
+      (canManageImplementation || canKadivReview || canMonevEvaluate)
+    ) {
+      return 'progres_lpj';
+    }
+    if ((hasPendingProgress || hasPendingMonitoring) && canManageImplementation) {
+      return 'progres_lpj';
+    }
+    return 'kontrak';
+  });
+
+  const [selectedReportTerm, setSelectedReportTerm] = useState<number | 'lpj'>(() => {
+    if (activeCase.status === 'Evaluasi & LPJ') return 'lpj';
+    const pendingProg = activeCase.progressReports.find(
+      (pr) => !pr.reviewStatus || pr.reviewStatus === 'Menunggu Persetujuan'
+    );
+    if (pendingProg) return pendingProg.termNumber ?? 1;
+    const pendingMon = activeCase.monitoringVisits.find(
+      (mv) => !mv.reviewStatus || mv.reviewStatus === 'Menunggu Persetujuan'
+    );
+    if (pendingMon) return pendingMon.termNumber ?? 1;
+    const disbursed = (activeCase.agreement?.tranches || []).filter(
+      (tr) => tr.status === 'Dicairkan'
+    );
+    if (disbursed.length > 0) return disbursed[disbursed.length - 1].termNumber;
+    return activeCase.agreement?.tranches[0]?.termNumber ?? 1;
+  });
 
   // Admin check states
   const [chkAdminComplete, setChkAdminComplete] = useState(true);
@@ -117,6 +176,9 @@ export const AdminPpmCaseDetailModal: React.FC<AdminPpmCaseDetailModalProps> = (
   const [evalBenefits, setEvalBenefits] = useState('');
   const [evalChallenges, setEvalChallenges] = useState('');
   const [evalLessons, setEvalLessons] = useState('');
+  const [lpjImplNote, setLpjImplNote] = useState('');
+  const [lpjKadivNote, setLpjKadivNote] = useState('');
+  const [progressReviewNotes, setProgressReviewNotes] = useState<Record<string, string>>({});
 
   useEffect(() => {
     setChkAdminComplete(activeCase.adminCheck?.adminComplete ?? true);
@@ -151,6 +213,8 @@ export const AdminPpmCaseDetailModal: React.FC<AdminPpmCaseDetailModalProps> = (
     setEvalBenefits(activeCase.evaluation?.benefitsSummary || '');
     setEvalChallenges(activeCase.evaluation?.challengesSummary || '');
     setEvalLessons(activeCase.evaluation?.lessonsLearned || '');
+    setLpjImplNote(activeCase.lpj?.implementationNote || '');
+    setLpjKadivNote(activeCase.lpj?.kadivReviewNote || '');
   }, [activeCase.id]);
 
   const updateCaseWithHistory = async (
@@ -166,9 +230,9 @@ export const AdminPpmCaseDetailModal: React.FC<AdminPpmCaseDetailModalProps> = (
       timestampMs: now.ms
     };
     await onPersistFlow(
-      {
-        ...flow,
-        cases: flow.cases.map((c) => {
+      (latest) => ({
+        ...latest,
+        cases: latest.cases.map((c) => {
           if (c.id !== activeCase.id) return c;
           const patched = patchFn(c, now);
           return {
@@ -176,7 +240,7 @@ export const AdminPpmCaseDetailModal: React.FC<AdminPpmCaseDetailModalProps> = (
             history: [...(patched.history || []), newLog]
           };
         })
-      },
+      }),
       okMsg
     );
   };
@@ -495,11 +559,134 @@ export const AdminPpmCaseDetailModal: React.FC<AdminPpmCaseDetailModalProps> = (
         ? `Persetujuan akhir disahkan! Bidang Implementasi kini dapat memproses SPK & Pencairan.`
         : `Permohonan ${activeCase.ticketNo} dinyatakan Ditolak.`
     );
-    if (approveFinal) setTab('pelaksanaan');
+    if (approveFinal) setTab('kontrak');
   };
 
-  // 6. Evaluasi & Pengesahan LPJ Akhir
+  // 6a. Pemeriksaan Kelengkapan & Realisasi LPJ (Staf Bidang Implementasi)
+  const handleImplementasiCheckLpj = async (action: 'verify' | 'revise') => {
+    if (!activeCase.lpj) return;
+    if (action === 'revise' && !lpjImplNote.trim()) {
+      onError('Tuliskan catatan perbaikan yang diperlukan oleh Pemohon/Mitra.');
+      return;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const note =
+      lpjImplNote.trim() ||
+      (action === 'verify'
+        ? `Kelengkapan dokumen (Kuitansi, LPJ, BAST, Dokumentasi) dan realisasi ${formatRupiahFull(
+            activeCase.lpj.totalSpent
+          )} dinyatakan sesuai.`
+        : 'Dokumen atau realisasi LPJ perlu dilengkapi.');
+
+    await updateCaseWithHistory(
+      (c) =>
+        !c.lpj
+          ? c
+          : {
+              ...c,
+              reviewerNote:
+                action === 'verify'
+                  ? `Staf Bidang Implementasi (${approverName}) menyatakan kelengkapan dan realisasi LPJ ${c.ticketNo} sesuai.`
+                  : `LPJ ${c.ticketNo} dikembalikan ke Pemohon untuk revisi: ${note}`,
+              lpj: {
+                ...c.lpj,
+                verificationStatus:
+                  action === 'revise' ? 'Perlu Revisi' : 'Terkirim — Menunggu Pemeriksaan',
+                implementationCheckedBy: action === 'verify' ? approverName : undefined,
+                implementationCheckedAt: action === 'verify' ? today : undefined,
+                implementationNote: note
+              }
+            },
+      {
+        stage: 'Pemeriksaan Kelengkapan LPJ',
+        decision: action === 'verify' ? 'Kelengkapan & Realisasi Sesuai' : 'Minta Revisi LPJ',
+        actorName: approverName,
+        note,
+        tone: action === 'verify' ? 'emerald' : 'rose'
+      },
+      action === 'verify'
+        ? `Kelengkapan dan realisasi LPJ ${activeCase.ticketNo} telah diverifikasi.`
+        : `Permintaan revisi LPJ ${activeCase.ticketNo} telah dikirim ke Pemohon.`
+    );
+  };
+
+  // 6b. Review & Persetujuan Kewenangan LPJ (Kepala Bidang / Kepala Divisi)
+  const handleKadivApproveLpj = async () => {
+    if (!activeCase.lpj) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const note =
+      lpjKadivNote.trim() ||
+      `Review dan persetujuan LPJ Akhir ${activeCase.ticketNo} disetujui sesuai kewenangan. Diteruskan ke BP / Tim Monev untuk pengukuran hasil & dampak program.`;
+
+    await updateCaseWithHistory(
+      (c) =>
+        !c.lpj
+          ? c
+          : {
+              ...c,
+              reviewerNote: note,
+              lpj: {
+                ...c.lpj,
+                kadivReviewedBy: approverName,
+                kadivReviewedAt: today,
+                kadivReviewNote: note
+              }
+            },
+      {
+        stage: 'Review & Persetujuan LPJ',
+        decision: 'Disetujui Sesuai Kewenangan',
+        actorName: approverName,
+        note,
+        tone: 'emerald'
+      },
+      `Persetujuan kewenangan LPJ ${activeCase.ticketNo} oleh Kepala Divisi tersimpan.`
+    );
+  };
+
+  const isEvaluationPrereqsReady =
+    Boolean(activeCase.lpj) &&
+    activeCase.lpj?.verificationStatus !== 'Perlu Revisi' &&
+    Boolean(activeCase.lpj?.implementationCheckedBy) &&
+    Boolean(activeCase.evaluation?.fieldVerifiedBy) &&
+    Boolean(activeCase.lpj?.kadivReviewedBy);
+
+  // 6c. Dummy & Simpan Evaluasi Hasil & Dampak Program (BP / Tim Monev)
+  const handleFillDummyEvaluation = () => {
+    if (!isEvaluationPrereqsReady) return;
+    setEvalKpiStatus('Tercapai');
+    setEvalActual(
+      `Target KPI (${activeProgram.targetKpi}) tercapai penuh: ${activeCase.beneficiaryCount.toLocaleString(
+        'id-ID'
+      )} penerima manfaat berpartisipasi aktif dan sarana program di ${activeCase.locationDetail} beroperasi sesuai tujuan.`
+    );
+    setEvalBenefits(
+      `Meningkatkan kapasitas keterampilan warga sasaran, membuka akses fasilitas pembelajaran/usaha mandiri, serta memberikan dampak sosial-ekonomi berkelanjutan di ${activeCase.region}.`
+    );
+    setEvalChallenges(
+      'Penyesuaian jadwal awal akibat faktor cuaca lapangan namun teratasi baik melalui koordinasi mitra dan tim PT Timah Tbk.'
+    );
+    setEvalLessons(
+      'Skema pencairan berbasis termin disertai monitoring berkala dari petugas lapangan efektif menjaga ketepatan waktu, kualitas output, dan akuntabilitas anggaran.'
+    );
+  };
+
   const handleSaveEvaluation = async () => {
+    if (!activeCase.lpj || activeCase.lpj.verificationStatus === 'Perlu Revisi') {
+      onError('Laporan Akhir & LPJ Pemohon/Mitra harus tersedia sebelum evaluasi akhir.');
+      return;
+    }
+    if (!activeCase.lpj.implementationCheckedBy) {
+      onError('Staf Bidang Implementasi harus memverifikasi kelengkapan & realisasi LPJ terlebih dahulu.');
+      return;
+    }
+    if (!activeCase.evaluation?.fieldVerifiedBy) {
+      onError('Tim Lapangan harus memverifikasi kondisi dan output aktual terlebih dahulu.');
+      return;
+    }
+    if (!activeCase.lpj.kadivReviewedBy) {
+      onError('Kepala Bidang / Kepala Divisi harus menyetujui LPJ sesuai kewenangan terlebih dahulu.');
+      return;
+    }
     if (!evalActual.trim() || !evalLessons.trim()) {
       onError('Isi capaian aktual terhadap target/KPI dan catatan pembelajaran.');
       return;
@@ -509,7 +696,7 @@ export const AdminPpmCaseDetailModal: React.FC<AdminPpmCaseDetailModalProps> = (
         ...c,
         stage: 6,
         status: 'Selesai',
-        reviewerNote: `Evaluasi selesai (${evalKpiStatus}). LPJ disahkan dan program ditutup.`,
+        reviewerNote: `Evaluasi hasil & dampak selesai (${evalKpiStatus}). LPJ disahkan dan program dinyatakan Selesai.`,
         lpj: c.lpj ? { ...c.lpj, verificationStatus: 'Terverifikasi' } : c.lpj,
         evaluation: {
           ...c.evaluation,
@@ -526,13 +713,13 @@ export const AdminPpmCaseDetailModal: React.FC<AdminPpmCaseDetailModalProps> = (
         }
       }),
       {
-        stage: 'Evaluasi & Penutupan',
+        stage: 'Evaluasi & Penutupan (BP / Monev)',
         decision: `Selesai (${evalKpiStatus})`,
         actorName: approverName,
         note: evalActual.trim(),
         tone: 'emerald'
       },
-      `Evaluasi & LPJ ${activeCase.ticketNo} disahkan.`
+      `Evaluasi & LPJ ${activeCase.ticketNo} disahkan. Status program kini Selesai.`
     );
   };
 
@@ -569,7 +756,7 @@ export const AdminPpmCaseDetailModal: React.FC<AdminPpmCaseDetailModalProps> = (
     <PlanningFormModal
       open={true}
       title={`Detail Proposal · ${activeCase.ticketNo}`}
-      maxWidthClass="max-w-6xl h-[88vh]"
+      maxWidthClass="max-w-[95vw] xl:max-w-[1480px] h-[90vh]"
       bodyClassName="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden text-sm"
       onClose={onClose}
       headerExtra={<StatusBadge value={effectiveStatus} />}
@@ -918,19 +1105,19 @@ export const AdminPpmCaseDetailModal: React.FC<AdminPpmCaseDetailModalProps> = (
                   ? ` · Pagu Disetujui ${formatRupiahFull(activeCase.assessment.approvedAmount)}`
                   : ''}
               </span>
-              {tab !== 'pelaksanaan' && (
+              {tab !== 'kontrak' && tab !== 'progres_lpj' && (
                 <button
                   type="button"
-                  onClick={() => setTab('pelaksanaan')}
+                  onClick={() => setTab('kontrak')}
                   className="px-3 py-1 rounded-lg bg-emerald-900 text-white font-semibold cursor-pointer"
                 >
-                  Buka Tab Kontrak & Pelaksanaan
+                  Buka Tab Kontrak &amp; Pencairan
                 </button>
               )}
             </div>
           )}
 
-          {/* 4 TAB BERSIH */}
+          {/* 5 TAB BERSIH */}
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {(
               [
@@ -940,22 +1127,60 @@ export const AdminPpmCaseDetailModal: React.FC<AdminPpmCaseDetailModalProps> = (
                   label: `Berkas & Syarat (${activeCase.documents.length + activeCase.requirements.length})`
                 },
                 { id: 'penilaian', label: 'Penilaian & Survei' },
-                { id: 'pelaksanaan', label: 'Kontrak, Progres & LPJ' }
+                { id: 'kontrak', label: 'Kontrak' },
+                { id: 'progres_lpj', label: 'Progres & LPJ' }
               ] as const
             ).map((t) => {
               const active = tab === t.id;
+              const hasDisbursed = Boolean(
+                activeCase.agreement?.tranches.some((tr) => tr.status === 'Dicairkan')
+              );
+              const waitingDireksiSign =
+                activeCase.stage === 5 &&
+                activeCase.agreement &&
+                !hasDisbursed &&
+                !activeCase.agreement.direksiSign
+                  ? 1
+                  : 0;
+              const waitingTrancheVerif =
+                activeCase.agreement?.tranches.filter((tr) => tr.status === 'Menunggu Verifikasi')
+                  .length || 0;
+              const pendingProgressCount = activeCase.progressReports.filter(
+                (pr) => !pr.reviewStatus || pr.reviewStatus === 'Menunggu Persetujuan'
+              ).length;
+              const pendingMonitoringCount = activeCase.monitoringVisits.filter(
+                (mv) => !mv.reviewStatus || mv.reviewStatus === 'Menunggu Persetujuan'
+              ).length;
+              const pendingLpjCount = activeCase.status === 'Evaluasi & LPJ' ? 1 : 0;
+
+              const tabNotifCount =
+                t.id === 'kontrak'
+                  ? waitingDireksiSign + waitingTrancheVerif
+                  : t.id === 'progres_lpj'
+                  ? pendingProgressCount + pendingMonitoringCount + pendingLpjCount
+                  : 0;
+
               return (
                 <button
                   key={t.id}
                   type="button"
                   onClick={() => setTab(t.id)}
-                  className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#0B1F33] text-white'
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
-                  {t.label}
+                  <span>{t.label}</span>
+                  {tabNotifCount > 0 && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-xs font-bold leading-none ${
+                        active ? 'bg-amber-400 text-slate-950' : 'bg-amber-500 text-slate-950'
+                      }`}
+                    >
+                      {tabNotifCount}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -1238,136 +1463,1068 @@ export const AdminPpmCaseDetailModal: React.FC<AdminPpmCaseDetailModalProps> = (
           </div>
         )}
 
-        {tab === 'pelaksanaan' && (
+        {tab === 'kontrak' && (
           <div className="space-y-5">
             {activeCase.stage < 5 ? (
               <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-slate-600">
-                Tahap Perjanjian SPK, Pencairan, Pelaksanaan, dan LPJ aktif setelah proposal
-                mendapatkan <strong>Persetujuan Akhir</strong>.
+                Tahap Perjanjian SPK/MoU dan Pencairan Termin aktif setelah proposal mendapatkan{' '}
+                <strong>Persetujuan Akhir</strong>.
               </div>
             ) : (
-              <>
-                <AdminPpmAgreementPanel
-                  targetCase={activeCase}
-                  actorName={approverName}
-                  userRole={userRole}
-                  saving={saving}
-                  onUpdateCase={async (updater, okMessage) => {
-                    const now = nowDateTime();
-                    await onPersistFlow(
-                      {
-                        ...flow,
-                        cases: flow.cases.map((c) => {
-                          if (c.id !== activeCase.id) return c;
-                          const nextCase = updater(c);
-                          return {
-                            ...nextCase,
-                            history: [
-                              ...(nextCase.history || []),
-                              {
-                                id: `chist-${now.ms}`,
-                                stage: 'Perjanjian & Pencairan',
-                                decision: getEffectiveCaseStatus(nextCase),
-                                actorName: approverName,
-                                note: okMessage,
-                                actedAt: now.label,
-                                timestampMs: now.ms,
-                                tone: 'emerald' as const
-                              }
-                            ]
-                          };
-                        })
-                      },
-                      okMessage
-                    );
-                  }}
-                />
+              <AdminPpmAgreementPanel
+                targetCase={activeCase}
+                actorName={approverName}
+                userRole={userRole}
+                saving={saving}
+                onUpdateCase={async (updater, okMessage) => {
+                  const now = nowDateTime();
+                  await onPersistFlow(
+                    (latest) => ({
+                      ...latest,
+                      cases: latest.cases.map((c) => {
+                        if (c.id !== activeCase.id) return c;
+                        const nextCase = updater(c);
+                        return {
+                          ...nextCase,
+                          history: [
+                            ...(nextCase.history || []),
+                            {
+                              id: `chist-${now.ms}`,
+                              stage: 'Perjanjian & Pencairan',
+                              decision: getEffectiveCaseStatus(nextCase),
+                              actorName: approverName,
+                              note: okMessage,
+                              actedAt: now.label,
+                              timestampMs: now.ms,
+                              tone: 'emerald' as const
+                            }
+                          ]
+                        };
+                      })
+                    }),
+                    okMessage
+                  );
+                }}
+              />
+            )}
+          </div>
+        )}
 
-                {activeCase.stage >= 6 && (
-                  <div className="border border-slate-200 rounded-xl p-5 space-y-4">
-                    <div className="flex items-center gap-2">
-                      <ClipboardCheck className="w-5 h-5 text-slate-900" />
-                      <h3 className="text-base font-bold text-slate-950">
-                        Evaluasi & Pengesahan LPJ Akhir
-                      </h3>
+        {tab === 'progres_lpj' && (
+          <div className="space-y-5">
+            {activeCase.stage < 5 ? (
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-slate-600">
+                Laporan Progres dan LPJ aktif setelah proposal mendapatkan{' '}
+                <strong>Persetujuan Akhir</strong> dan perjanjian kerja sama berjalan.
+              </div>
+            ) : (
+              (() => {
+                const tranchesList =
+                  activeCase.agreement?.tranches && activeCase.agreement.tranches.length > 0
+                    ? activeCase.agreement.tranches
+                    : [
+                        {
+                          id: 'default-term-1',
+                          termNumber: 1,
+                          label: 'Termin 1',
+                          percentage: 100,
+                          amount:
+                            activeCase.assessment?.approvedAmount || activeCase.requestedAmount,
+                          milestoneCondition: 'Pelaksanaan kegiatan sesuai perjanjian.',
+                          status: 'Dicairkan' as const
+                        }
+                      ];
+                const hasLpjTab = activeCase.stage >= 6 || Boolean(activeCase.lpj);
+                const resolvedTerm: number | 'lpj' =
+                  selectedReportTerm === 'lpj' && hasLpjTab
+                    ? 'lpj'
+                    : tranchesList.some((tr) => tr.termNumber === selectedReportTerm)
+                    ? selectedReportTerm
+                    : tranchesList[0].termNumber;
+
+                const activeTranche =
+                  resolvedTerm === 'lpj'
+                    ? null
+                    : tranchesList.find((tr) => tr.termNumber === resolvedTerm) || tranchesList[0];
+
+                const termProgressReports =
+                  resolvedTerm === 'lpj'
+                    ? []
+                    : activeCase.progressReports.filter(
+                        (pr) => (pr.termNumber ?? 1) === resolvedTerm
+                      );
+                const termMonitoringVisits =
+                  resolvedTerm === 'lpj'
+                    ? []
+                    : activeCase.monitoringVisits.filter(
+                        (mv) => (mv.termNumber ?? 1) === resolvedTerm
+                      );
+
+                return (
+                  <div className="space-y-4">
+                    {/* Tab per Termin (+ LPJ Akhir jika sudah tahap 6) */}
+                    <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+                      {tranchesList.map((tr) => {
+                        const isActiveTerm = resolvedTerm === tr.termNumber;
+                        const progForTerm = activeCase.progressReports.filter(
+                          (pr) => (pr.termNumber ?? 1) === tr.termNumber
+                        );
+                        const monForTerm = activeCase.monitoringVisits.filter(
+                          (mv) => (mv.termNumber ?? 1) === tr.termNumber
+                        );
+                        const totalCount = progForTerm.length + monForTerm.length;
+                        const pendingCount =
+                          progForTerm.filter(
+                            (pr) => !pr.reviewStatus || pr.reviewStatus === 'Menunggu Persetujuan'
+                          ).length +
+                          monForTerm.filter(
+                            (mv) => !mv.reviewStatus || mv.reviewStatus === 'Menunggu Persetujuan'
+                          ).length;
+
+                        return (
+                          <button
+                            key={tr.id}
+                            type="button"
+                            onClick={() => setSelectedReportTerm(tr.termNumber)}
+                            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-semibold border transition-colors cursor-pointer ${
+                              isActiveTerm
+                                ? 'bg-[#0B1F33] text-white border-[#0B1F33]'
+                                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                            }`}
+                          >
+                            <span>Termin {tr.termNumber}</span>
+                            {pendingCount > 0 ? (
+                              <span
+                                className={`px-1.5 py-0.5 rounded-full text-xs font-bold leading-none ${
+                                  isActiveTerm
+                                    ? 'bg-amber-400 text-slate-950'
+                                    : 'bg-amber-500 text-slate-950'
+                                }`}
+                              >
+                                {pendingCount}
+                              </span>
+                            ) : (
+                              <span
+                                className={`text-xs ${
+                                  isActiveTerm ? 'text-slate-300' : 'text-slate-500'
+                                }`}
+                              >
+                                ({totalCount})
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+
+                      {hasLpjTab && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedReportTerm('lpj')}
+                          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-semibold border transition-colors cursor-pointer ${
+                            resolvedTerm === 'lpj'
+                              ? 'bg-[#0B1F33] text-white border-[#0B1F33]'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          <span>LPJ Akhir &amp; Evaluasi</span>
+                          {activeCase.status === 'Evaluasi & LPJ' && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded-full text-xs font-bold leading-none ${
+                                resolvedTerm === 'lpj'
+                                  ? 'bg-amber-400 text-slate-950'
+                                  : 'bg-amber-500 text-slate-950'
+                              }`}
+                            >
+                              1
+                            </span>
+                          )}
+                        </button>
+                      )}
                     </div>
 
-                    {activeCase.status === 'Selesai' && activeCase.evaluation ? (
-                      <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4 space-y-1.5">
-                        <div className="flex items-center gap-2 font-semibold text-emerald-900">
-                          <CheckCircle2 className="w-4 h-4" />
-                          <span>Evaluasi Selesai · KPI: {activeCase.evaluation.kpiStatus}</span>
+                    {resolvedTerm !== 'lpj' && activeTranche ? (
+                      <>
+                        {/* Info Termin Dipilih */}
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm">
+                          <div>
+                            <span className="font-semibold text-slate-950">
+                              {formatTrancheLabel(
+                                activeTranche.label,
+                                activeTranche.termNumber,
+                                tranchesList.length
+                              )}
+                            </span>{' '}
+                            <span className="text-slate-600">
+                              · {formatRupiahFull(activeTranche.amount)} ({activeTranche.percentage}
+                              %)
+                            </span>
+                          </div>
+                          <StatusBadge value={activeTranche.status} />
                         </div>
-                        <div>
-                          <strong>Capaian:</strong> {activeCase.evaluation.actualAchievement}
-                        </div>
-                        <div>
-                          <strong>Pembelajaran:</strong> {activeCase.evaluation.lessonsLearned}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-3">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          <textarea
-                            rows={2}
-                            value={evalActual}
-                            onChange={(e) => setEvalActual(e.target.value)}
-                            placeholder="Capaian aktual dibanding target/KPI *"
-                            className="rounded-lg border border-slate-300 px-3 py-2"
-                          />
-                          <select
-                            value={evalKpiStatus}
-                            onChange={(e) =>
-                              setEvalKpiStatus(
-                                e.target.value as
-                                  | 'Tercapai'
-                                  | 'Tercapai Sebagian'
-                                  | 'Belum Tercapai'
-                              )
-                            }
-                            className="rounded-lg border border-slate-300 px-3 py-2 bg-white"
+
+                        {/* 1. Laporan Pemohon untuk Termin Ini */}
+                        {termProgressReports.length === 0 ? (
+                          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-slate-600">
+                            Pemohon belum mengirimkan laporan progres untuk{' '}
+                            <strong>Termin {activeTranche.termNumber}</strong>.
+                          </div>
+                        ) : (
+                          <div className="border border-slate-200 rounded-xl p-5 space-y-3 text-sm">
+                            <div className="font-bold text-slate-950">
+                              Laporan Progres Pemohon — Termin {activeTranche.termNumber} (
+                              {termProgressReports.length})
+                            </div>
+                            <div className="space-y-3">
+                              {termProgressReports.map((pr) => {
+                        const reviewStatus = pr.reviewStatus || 'Menunggu Persetujuan';
+                        return (
+                          <div
+                            key={pr.id}
+                            className="rounded-lg border border-slate-200 bg-[#FAFAF8] p-3.5 space-y-2"
                           >
-                            <option value="Tercapai">Tercapai</option>
-                            <option value="Tercapai Sebagian">Tercapai Sebagian</option>
-                            <option value="Belum Tercapai">Belum Tercapai</option>
-                          </select>
-                          <textarea
-                            rows={2}
-                            value={evalBenefits}
-                            onChange={(e) => setEvalBenefits(e.target.value)}
-                            placeholder="Ringkasan manfaat bagi masyarakat"
-                            className="rounded-lg border border-slate-300 px-3 py-2"
-                          />
-                          <textarea
-                            rows={2}
-                            value={evalChallenges}
-                            onChange={(e) => setEvalChallenges(e.target.value)}
-                            placeholder="Kendala utama selama pelaksanaan"
-                            className="rounded-lg border border-slate-300 px-3 py-2"
-                          />
-                          <textarea
-                            rows={2}
-                            value={evalLessons}
-                            onChange={(e) => setEvalLessons(e.target.value)}
-                            placeholder="Pembelajaran & rekomendasi untuk siklus berikutnya *"
-                            className="md:col-span-2 rounded-lg border border-slate-300 px-3 py-2"
-                          />
-                        </div>
-                        <div className="flex justify-end">
-                          <button
-                            type="button"
-                            disabled={saving}
-                            onClick={handleSaveEvaluation}
-                            className="px-5 py-2 rounded-lg bg-[#0B1F33] text-white font-semibold cursor-pointer"
-                          >
-                            Sahkan LPJ & Selesaikan Evaluasi
-                          </button>
-                        </div>
-                      </div>
-                    )}
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-semibold text-slate-950">
+                                  {pr.termLabel || pr.reportPeriod || pr.reportedAt} ({pr.reportedAt})
+                                </span>
+                                <StatusBadge value={reviewStatus} />
+                              </div>
+                              <span className="text-slate-700 font-medium">
+                                Progres <strong>{pr.percent}%</strong> · Realisasi{' '}
+                                <strong>{formatRupiahFull(pr.spentAmount)}</strong>
+                              </span>
+                            </div>
+                            <p className="text-slate-700">{pr.activitySummary}</p>
+                            {pr.beneficiaryAttended && (
+                              <div className="text-slate-600">
+                                <strong>Penerima hadir:</strong> {pr.beneficiaryAttended}
+                              </div>
+                            )}
+                            <div className="flex flex-wrap gap-3 pt-1">
+                              {pr.evidenceFileName && (
+                                <a
+                                  href={pr.evidenceUrl || '#'}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-sky-800 font-medium hover:underline"
+                                >
+                                  Foto: {pr.evidenceFileName}
+                                </a>
+                              )}
+                              {pr.attendanceFileName && (
+                                <a
+                                  href={pr.attendanceUrl || '#'}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-sky-800 font-medium hover:underline"
+                                >
+                                  Daftar Hadir: {pr.attendanceFileName}
+                                </a>
+                              )}
+                              {pr.transactionProofFileName && (
+                                <a
+                                  href={pr.transactionProofUrl || '#'}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-sky-800 font-medium hover:underline"
+                                >
+                                  Bukti Transaksi: {pr.transactionProofFileName}
+                                </a>
+                              )}
+                              {pr.supportDocFileName && (
+                                <a
+                                  href={pr.supportDocUrl || '#'}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-sky-800 font-medium hover:underline"
+                                >
+                                  Dokumen Pendukung: {pr.supportDocFileName}
+                                </a>
+                              )}
+                            </div>
+
+                            {pr.reviewedAt && (
+                              <div className="text-xs text-slate-600 pt-1">
+                                Diperiksa oleh <strong>{pr.reviewedBy}</strong> ({pr.reviewedAt})
+                                {pr.reviewNote ? ` · ${pr.reviewNote}` : ''}
+                              </div>
+                            )}
+
+                            {canManageImplementation && reviewStatus !== 'Disetujui' && (
+                              <div className="pt-2 border-t border-slate-200 flex flex-col sm:flex-row gap-2">
+                                <input
+                                  type="text"
+                                  value={progressReviewNotes[pr.id] || ''}
+                                  onChange={(e) =>
+                                    setProgressReviewNotes((prev) => ({
+                                      ...prev,
+                                      [pr.id]: e.target.value
+                                    }))
+                                  }
+                                  placeholder="Catatan persetujuan / revisi laporan (opsional)"
+                                  className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                                />
+                                <div className="flex items-center gap-2 flex-shrink-0">
+                                  <button
+                                    type="button"
+                                    disabled={saving}
+                                    onClick={() => {
+                                      const note = (progressReviewNotes[pr.id] || '').trim();
+                                      if (!note) {
+                                        onError(
+                                          'Isi catatan revisi untuk pemohon terlebih dahulu.'
+                                        );
+                                        return;
+                                      }
+                                      const today = new Date().toISOString().slice(0, 10);
+                                      void updateCaseWithHistory(
+                                        (c) => ({
+                                          ...c,
+                                          progressReports: c.progressReports.map((item) =>
+                                            item.id === pr.id
+                                              ? {
+                                                  ...item,
+                                                  reviewStatus: 'Perlu Revisi' as const,
+                                                  reviewedBy: approverName,
+                                                  reviewedAt: today,
+                                                  reviewNote: note
+                                                }
+                                              : item
+                                          ),
+                                          reviewerNote: `Laporan ${pr.termLabel || 'progres'} perlu revisi dari Pemohon: ${note}`
+                                        }),
+                                        {
+                                          stage: 'Verifikasi Laporan Progres',
+                                          decision: 'Perlu Revisi',
+                                          actorName: approverName,
+                                          note,
+                                          tone: 'amber'
+                                        },
+                                        `Permintaan revisi laporan ${pr.termLabel || 'progres'} dikirim ke Pemohon.`
+                                      );
+                                    }}
+                                    className="px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold cursor-pointer"
+                                  >
+                                    Minta Revisi
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={saving}
+                                    onClick={() => {
+                                      const note =
+                                        (progressReviewNotes[pr.id] || '').trim() ||
+                                        `Laporan pertanggungjawaban ${pr.termLabel || 'progres'} disetujui. Pemohon dapat mengajukan verifikasi termin berikutnya atau laporan akhir.`;
+                                      const today = new Date().toISOString().slice(0, 10);
+                                      void updateCaseWithHistory(
+                                        (c) => ({
+                                          ...c,
+                                          progressReports: c.progressReports.map((item) =>
+                                            item.id === pr.id
+                                              ? {
+                                                  ...item,
+                                                  reviewStatus: 'Disetujui' as const,
+                                                  reviewedBy: approverName,
+                                                  reviewedAt: today,
+                                                  reviewNote: note
+                                                }
+                                              : item
+                                          ),
+                                          reviewerNote: note
+                                        }),
+                                        {
+                                          stage: 'Verifikasi Laporan Progres',
+                                          decision: 'Laporan Disetujui',
+                                          actorName: approverName,
+                                          note,
+                                          tone: 'emerald'
+                                        },
+                                        `Laporan ${pr.termLabel || 'progres'} berhasil disetujui.`
+                                      );
+                                    }}
+                                    className="px-3.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white font-semibold cursor-pointer"
+                                  >
+                                    Setujui Laporan
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
-              </>
+
+                        {/* 2. Laporan Monitoring Petugas Lapangan untuk Termin Ini */}
+                        {termMonitoringVisits.length === 0 ? (
+                          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-slate-600">
+                            Petugas Lapangan belum mengirimkan laporan monitoring untuk{' '}
+                            <strong>Termin {activeTranche.termNumber}</strong>.
+                          </div>
+                        ) : (
+                          <div className="border border-slate-200 rounded-xl p-5 space-y-3 text-sm">
+                            <div className="font-bold text-slate-950">
+                              Laporan Monitoring Petugas Lapangan — Termin {activeTranche.termNumber}{' '}
+                              ({termMonitoringVisits.length})
+                            </div>
+                            <div className="space-y-3">
+                              {termMonitoringVisits.map((mv) => {
+                        const reviewStatus = mv.reviewStatus || 'Menunggu Persetujuan';
+                        return (
+                          <div
+                            key={mv.id}
+                            className="rounded-lg border border-slate-200 bg-[#FAFAF8] p-3.5 space-y-2"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-semibold text-slate-950">
+                                  {mv.baMonitoringNo || mv.visitedAt} · {mv.officerName}
+                                </span>
+                                {mv.termLabel && (
+                                  <span className="px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-900 text-xs font-semibold">
+                                    {mv.termLabel}
+                                  </span>
+                                )}
+                                <StatusBadge value={reviewStatus} />
+                              </div>
+                              <span className="text-slate-700 font-medium">
+                                Fisik <strong>{mv.physicalPercent}%</strong> (
+                                {mv.reportAlignment || 'Sesuai'}) · Serapan{' '}
+                                <strong>{formatRupiahFull(mv.budgetUsedEstimate)}</strong>
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs text-slate-600">
+                              <div>
+                                <strong>Jenis &amp; Waktu:</strong>{' '}
+                                {mv.visitType || 'Monitoring Rutin'} ({mv.visitTimestamp || mv.visitedAt})
+                              </div>
+                              <div>
+                                <strong>Checklist Lapangan:</strong>{' '}
+                                {mv.checklistPassed?.length ?? 0} / {mv.checklistTotal ?? 8} sesuai
+                              </div>
+                              <div>
+                                <strong>Penerima Ditemui:</strong>{' '}
+                                {(mv.beneficiariesMet ?? 0).toLocaleString('id-ID')} orang · GPS:{' '}
+                                {mv.gpsLocation || '-'}
+                              </div>
+                            </div>
+
+                            <p className="text-slate-700">{mv.fieldCondition}</p>
+                            {mv.interviewNote && (
+                              <div className="text-slate-600">
+                                <strong>Wawancara:</strong> {mv.interviewNote}
+                              </div>
+                            )}
+                            {mv.findings && (
+                              <div className="text-slate-600">
+                                <strong>Temuan ({mv.findingPriority || 'Rendah'}):</strong>{' '}
+                                {mv.findings}
+                              </div>
+                            )}
+                            {mv.recommendation && (
+                              <div className="text-slate-600">
+                                <strong>Rekomendasi:</strong> {mv.recommendation}
+                                {mv.actionRequired ? ` — ${mv.actionRequired}` : ''}
+                              </div>
+                            )}
+
+                            <div className="flex flex-wrap gap-3 pt-1 text-xs">
+                              {mv.photoFileName && (
+                                <a
+                                  href={mv.photoUrl || '#'}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-sky-800 font-medium hover:underline"
+                                >
+                                  Foto Lokasi: {mv.photoFileName}
+                                </a>
+                              )}
+                              {mv.activityPhotoFileName && (
+                                <a
+                                  href={mv.activityPhotoUrl || '#'}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-sky-800 font-medium hover:underline"
+                                >
+                                  Foto Kegiatan: {mv.activityPhotoFileName}
+                                </a>
+                              )}
+                              {mv.beneficiaryPhotoFileName && (
+                                <a
+                                  href={mv.beneficiaryPhotoUrl || '#'}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-sky-800 font-medium hover:underline"
+                                >
+                                  Foto Penerima: {mv.beneficiaryPhotoFileName}
+                                </a>
+                              )}
+                              {mv.officerDigitalSign && (
+                                <span className="text-emerald-800 font-medium">
+                                  Tanda Tangan: <code>{mv.officerDigitalSign}</code>
+                                  {mv.counterpartDigitalSign ? ` / ${mv.counterpartDigitalSign}` : ''}
+                                </span>
+                              )}
+                            </div>
+
+                            {mv.reviewedAt && (
+                              <div className="text-xs text-slate-600 pt-1">
+                                Diperiksa oleh <strong>{mv.reviewedBy}</strong> ({mv.reviewedAt})
+                                {mv.reviewNote ? ` · ${mv.reviewNote}` : ''}
+                              </div>
+                            )}
+
+                            {canManageImplementation && reviewStatus !== 'Disetujui' && (
+                              <div className="pt-2 border-t border-slate-200 flex flex-col sm:flex-row gap-2">
+                                <input
+                                  type="text"
+                                  value={progressReviewNotes[mv.id] || ''}
+                                  onChange={(e) =>
+                                    setProgressReviewNotes((prev) => ({
+                                      ...prev,
+                                      [mv.id]: e.target.value
+                                    }))
+                                  }
+                                  placeholder="Catatan persetujuan / tindak lanjut monitoring (opsional)"
+                                  className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                                />
+                                <div className="flex items-center gap-2 flex-shrink-0">
+                                  <button
+                                    type="button"
+                                    disabled={saving}
+                                    onClick={() => {
+                                      const note = (progressReviewNotes[mv.id] || '').trim();
+                                      if (!note) {
+                                        onError(
+                                          'Isi catatan revisi/klarifikasi untuk petugas lapangan.'
+                                        );
+                                        return;
+                                      }
+                                      const today = new Date().toISOString().slice(0, 10);
+                                      void updateCaseWithHistory(
+                                        (c) => ({
+                                          ...c,
+                                          monitoringVisits: c.monitoringVisits.map((item) =>
+                                            item.id === mv.id
+                                              ? {
+                                                  ...item,
+                                                  reviewStatus: 'Perlu Revisi' as const,
+                                                  reviewedBy: approverName,
+                                                  reviewedAt: today,
+                                                  reviewNote: note
+                                                }
+                                              : item
+                                          ),
+                                          reviewerNote: `Laporan monitoring ${mv.baMonitoringNo || ''} perlu klarifikasi: ${note}`
+                                        }),
+                                        {
+                                          stage: 'Verifikasi Laporan Monitoring',
+                                          decision: 'Perlu Revisi',
+                                          actorName: approverName,
+                                          note,
+                                          tone: 'amber'
+                                        },
+                                        `Catatan revisi monitoring ${mv.baMonitoringNo || ''} disimpan.`
+                                      );
+                                    }}
+                                    className="px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold cursor-pointer"
+                                  >
+                                    Minta Revisi
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={saving}
+                                    onClick={() => {
+                                      const note =
+                                        (progressReviewNotes[mv.id] || '').trim() ||
+                                        `Laporan monitoring ${mv.baMonitoringNo || ''} (${mv.termLabel || 'Pelaksanaan'}) disetujui oleh Bidang Implementasi.`;
+                                      const today = new Date().toISOString().slice(0, 10);
+                                      void updateCaseWithHistory(
+                                        (c) => ({
+                                          ...c,
+                                          monitoringVisits: c.monitoringVisits.map((item) =>
+                                            item.id === mv.id
+                                              ? {
+                                                  ...item,
+                                                  reviewStatus: 'Disetujui' as const,
+                                                  reviewedBy: approverName,
+                                                  reviewedAt: today,
+                                                  reviewNote: note
+                                                }
+                                              : item
+                                          ),
+                                          reviewerNote: note
+                                        }),
+                                        {
+                                          stage: 'Verifikasi Laporan Monitoring',
+                                          decision: 'Laporan Monitoring Disetujui',
+                                          actorName: approverName,
+                                          note,
+                                          tone: 'emerald'
+                                        },
+                                        `Laporan monitoring ${mv.baMonitoringNo || ''} berhasil disetujui.`
+                                      );
+                                    }}
+                                    className="px-3.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white font-semibold cursor-pointer"
+                                  >
+                                    Setujui Laporan
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      hasLpjTab && (
+                        <div className="space-y-4">
+                          {/* PANEL 1: DOKUMEN & REALISASI LPJ DARI PEMOHON */}
+                          <div className="border border-slate-200 rounded-xl p-5 space-y-4 bg-white">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                              <div className="flex items-center gap-2">
+                                <FileText className="w-5 h-5 text-slate-900" />
+                                <h3 className="text-base font-bold text-slate-950">
+                                  1. Laporan Akhir &amp; LPJ Pemohon / Mitra
+                                </h3>
+                              </div>
+                              {activeCase.lpj && (
+                                <StatusBadge value={activeCase.lpj.verificationStatus} />
+                              )}
+                            </div>
+
+                            {!activeCase.lpj ? (
+                              <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-slate-600">
+                                Pemohon/Mitra belum mengirimkan Laporan Pertanggungjawaban (LPJ) Akhir.
+                              </div>
+                            ) : (
+                              <div className="space-y-3 text-sm">
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                                    <div className="text-xs text-slate-500">Total Dana Diterima</div>
+                                    <div className="font-bold text-slate-950 tabular-nums">
+                                      {formatRupiahFull(
+                                        activeCase.lpj.totalReceived ??
+                                          activeCase.assessment?.approvedAmount ??
+                                          activeCase.requestedAmount
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                                    <div className="text-xs text-slate-500">Total Realisasi</div>
+                                    <div className="font-bold text-emerald-800 tabular-nums">
+                                      {formatRupiahFull(activeCase.lpj.totalSpent)}
+                                    </div>
+                                  </div>
+                                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                                    <div className="text-xs text-slate-500">Sisa Dana</div>
+                                    <div className="font-bold text-slate-950 tabular-nums">
+                                      {formatRupiahFull(activeCase.lpj.remainingBalance)}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                {activeCase.lpj.expenseItems &&
+                                  activeCase.lpj.expenseItems.length > 0 && (
+                                    <div className="rounded-lg border border-slate-200 divide-y divide-slate-200">
+                                      {activeCase.lpj.expenseItems.map((exp) => (
+                                        <div
+                                          key={exp.id}
+                                          className="px-3.5 py-2 flex justify-between gap-3 text-xs"
+                                        >
+                                          <span className="text-slate-700">{exp.itemName}</span>
+                                          <span className="font-semibold text-slate-950 tabular-nums">
+                                            {formatRupiahFull(exp.amount)}
+                                          </span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+
+                                <div className="text-slate-700 leading-relaxed">
+                                  <strong className="text-slate-900">Ringkasan Hasil &amp; Manfaat:</strong>{' '}
+                                  {activeCase.lpj.outcomeSummary}
+                                </div>
+
+                                <div className="flex flex-wrap gap-4 pt-1 text-xs">
+                                  {activeCase.lpj.receiptFileName && (
+                                    <a
+                                      href={
+                                        activeCase.lpj.receiptUrl || '/dummy-kuitansi-nota-lpj.pdf'
+                                      }
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1 text-sky-700 hover:underline font-medium"
+                                    >
+                                      <FileText className="w-3.5 h-3.5" />
+                                      <span>Kuitansi/Nota: {activeCase.lpj.receiptFileName}</span>
+                                    </a>
+                                  )}
+                                  <a
+                                    href={activeCase.lpj.lpjUrl || '/dummy-dokumen-lpj-akhir.pdf'}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 text-sky-700 hover:underline font-medium"
+                                  >
+                                    <FileText className="w-3.5 h-3.5" />
+                                    <span>Dokumen LPJ: {activeCase.lpj.lpjFileName}</span>
+                                  </a>
+                                  {activeCase.lpj.bastFileName && (
+                                    <a
+                                      href={activeCase.lpj.bastUrl || '/dummy-bast-kegiatan.pdf'}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1 text-sky-700 hover:underline font-medium"
+                                    >
+                                      <FileText className="w-3.5 h-3.5" />
+                                      <span>BAST: {activeCase.lpj.bastFileName}</span>
+                                    </a>
+                                  )}
+                                  {activeCase.lpj.finalDocFileName && (
+                                    <a
+                                      href={
+                                        activeCase.lpj.finalDocUrl ||
+                                        '/dummy-dokumentasi-hasil-akhir.pdf'
+                                      }
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1 text-sky-700 hover:underline font-medium"
+                                    >
+                                      <FileText className="w-3.5 h-3.5" />
+                                      <span>
+                                        Dokumentasi Akhir: {activeCase.lpj.finalDocFileName}
+                                      </span>
+                                    </a>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* PANEL 2: VERIFIKASI KELENGKAPAN, LAPANGAN & PERSETUJUAN KEWENANGAN */}
+                          {activeCase.lpj && (
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                              {/* Staf Bidang Implementasi */}
+                              <div className="border border-slate-200 rounded-xl p-4 space-y-2.5 bg-white">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="font-bold text-slate-950">
+                                    2. Staf Bidang Implementasi
+                                  </div>
+                                  <StatusBadge
+                                    value={
+                                      activeCase.lpj.implementationCheckedBy
+                                        ? 'Sesuai'
+                                        : activeCase.lpj.verificationStatus === 'Perlu Revisi'
+                                        ? 'Perlu Revisi'
+                                        : 'Menunggu'
+                                    }
+                                  />
+                                </div>
+                                <div className="text-xs text-slate-500">
+                                  Memeriksa kelengkapan berkas dan realisasi dana.
+                                </div>
+                                {activeCase.lpj.implementationCheckedBy ? (
+                                  <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-xs text-emerald-900 space-y-0.5">
+                                    <div className="font-semibold">
+                                      {activeCase.lpj.implementationCheckedBy} (
+                                      {activeCase.lpj.implementationCheckedAt})
+                                    </div>
+                                    {activeCase.lpj.implementationNote && (
+                                      <div>{activeCase.lpj.implementationNote}</div>
+                                    )}
+                                  </div>
+                                ) : activeCase.status !== 'Selesai' && canManageImplementation ? (
+                                  <div className="space-y-2 pt-1">
+                                    <input
+                                      type="text"
+                                      value={lpjImplNote}
+                                      onChange={(e) => setLpjImplNote(e.target.value)}
+                                      placeholder="Catatan kelengkapan & realisasi (opsional)"
+                                      className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                                    />
+                                    <div className="flex flex-wrap gap-1.5">
+                                      <button
+                                        type="button"
+                                        disabled={saving}
+                                        onClick={() => handleImplementasiCheckLpj('revise')}
+                                        className="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-semibold cursor-pointer"
+                                      >
+                                        Minta Revisi
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={saving}
+                                        onClick={() => handleImplementasiCheckLpj('verify')}
+                                        className="px-2.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold cursor-pointer"
+                                      >
+                                        Verifikasi Sesuai
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="text-xs text-slate-500">
+                                    Diproses oleh Staf Bidang Implementasi (login:{' '}
+                                    <strong>implementasi</strong>).
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Tim Lapangan */}
+                              <div className="border border-slate-200 rounded-xl p-4 space-y-2.5 bg-white">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="font-bold text-slate-950">3. Tim Lapangan</div>
+                                  <StatusBadge
+                                    value={
+                                      activeCase.evaluation?.fieldVerifiedBy
+                                        ? 'Terverifikasi'
+                                        : 'Menunggu'
+                                    }
+                                  />
+                                </div>
+                                <div className="text-xs text-slate-500">
+                                  Memverifikasi kondisi dan output aktual di lokasi.
+                                </div>
+                                {activeCase.evaluation?.fieldVerifiedBy ? (
+                                  <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-xs text-emerald-900 space-y-0.5">
+                                    <div className="font-semibold">
+                                      {activeCase.evaluation.fieldVerifiedBy} (
+                                      {activeCase.evaluation.fieldVerifiedAt})
+                                    </div>
+                                    {activeCase.evaluation.fieldFinalNote && (
+                                      <div>{activeCase.evaluation.fieldFinalNote}</div>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <div className="text-xs text-slate-500">
+                                    Menunggu verifikasi output aktual di PWA Petugas Lapangan (login:{' '}
+                                    <strong>petugas</strong> → tab Evaluasi Akhir).
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Kepala Bidang / Kepala Divisi */}
+                              <div className="border border-slate-200 rounded-xl p-4 space-y-2.5 bg-white">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="font-bold text-slate-950">
+                                    4. Kepala Bidang / Divisi
+                                  </div>
+                                  <StatusBadge
+                                    value={
+                                      activeCase.lpj.kadivReviewedBy ? 'Disetujui' : 'Menunggu'
+                                    }
+                                  />
+                                </div>
+                                <div className="text-xs text-slate-500">
+                                  Review atau persetujuan LPJ sesuai kewenangan.
+                                </div>
+                                {activeCase.lpj.kadivReviewedBy ? (
+                                  <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-xs text-emerald-900 space-y-0.5">
+                                    <div className="font-semibold">
+                                      {activeCase.lpj.kadivReviewedBy} (
+                                      {activeCase.lpj.kadivReviewedAt})
+                                    </div>
+                                    {activeCase.lpj.kadivReviewNote && (
+                                      <div>{activeCase.lpj.kadivReviewNote}</div>
+                                    )}
+                                  </div>
+                                ) : activeCase.status !== 'Selesai' && canKadivReview ? (
+                                  <div className="space-y-2 pt-1">
+                                    <input
+                                      type="text"
+                                      value={lpjKadivNote}
+                                      onChange={(e) => setLpjKadivNote(e.target.value)}
+                                      placeholder="Catatan persetujuan kewenangan (opsional)"
+                                      className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                                    />
+                                    <button
+                                      type="button"
+                                      disabled={saving}
+                                      onClick={handleKadivApproveLpj}
+                                      className="w-full px-3 py-1.5 rounded-lg bg-[#0B1F33] hover:bg-[#132F4C] text-white text-xs font-semibold cursor-pointer"
+                                    >
+                                      Setujui LPJ (Kewenangan)
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div className="text-xs text-slate-500">
+                                    Menunggu review/persetujuan Kepala Divisi (login:{' '}
+                                    <strong>kadiv</strong>).
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* PANEL 3: BP / TIM MONEV — PENGUKURAN HASIL & DAMPAK PROGRAM */}
+                          <div className="border border-slate-200 rounded-xl p-5 space-y-4 bg-white">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <ClipboardCheck className="w-5 h-5 text-slate-900" />
+                                <h3 className="text-base font-bold text-slate-950">
+                                  5. BP / Tim Monev — Pengukuran Hasil &amp; Dampak Program
+                                </h3>
+                              </div>
+                              {activeCase.status !== 'Selesai' &&
+                                canMonevEvaluate &&
+                                isEvaluationPrereqsReady && (
+                                <button
+                                  type="button"
+                                  onClick={handleFillDummyEvaluation}
+                                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-900 inline-flex items-center gap-1.5 cursor-pointer"
+                                >
+                                  <Sparkles className="w-3.5 h-3.5 text-[#0B1F33]" />
+                                  <span>Dummy Evaluasi</span>
+                                </button>
+                              )}
+                            </div>
+
+                            {activeCase.status === 'Selesai' && activeCase.evaluation ? (
+                              <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4 space-y-1.5">
+                                <div className="flex items-center gap-2 font-semibold text-emerald-900">
+                                  <CheckCircle2 className="w-4 h-4" />
+                                  <span>
+                                    Evaluasi Selesai · KPI: {activeCase.evaluation.kpiStatus} (
+                                    {activeCase.evaluation.evaluatedBy} ·{' '}
+                                    {activeCase.evaluation.evaluatedAt})
+                                  </span>
+                                </div>
+                                <div>
+                                  <strong>Capaian:</strong>{' '}
+                                  {activeCase.evaluation.actualAchievement}
+                                </div>
+                                <div>
+                                  <strong>Manfaat:</strong> {activeCase.evaluation.benefitsSummary}
+                                </div>
+                                <div>
+                                  <strong>Pembelajaran:</strong>{' '}
+                                  {activeCase.evaluation.lessonsLearned}
+                                </div>
+                              </div>
+                            ) : !isEvaluationPrereqsReady ? (
+                              <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-2.5 text-sm text-amber-950">
+                                <div className="flex items-start gap-2 font-semibold">
+                                  <Lock className="w-4 h-4 mt-0.5 flex-shrink-0 text-amber-700" />
+                                  <span>
+                                    Evaluasi BP / Tim Monev belum dapat diisi sebelum seluruh proses
+                                    verifikasi sebelumnya (Langkah 1 s.d. 4) selesai.
+                                  </span>
+                                </div>
+                                <div className="flex flex-wrap gap-2 text-xs pl-6">
+                                  {[
+                                    {
+                                      label: '1. LPJ Pemohon',
+                                      ok:
+                                        Boolean(activeCase.lpj) &&
+                                        activeCase.lpj?.verificationStatus !== 'Perlu Revisi'
+                                    },
+                                    {
+                                      label: '2. Staf Bidang Implementasi',
+                                      ok: Boolean(activeCase.lpj?.implementationCheckedBy)
+                                    },
+                                    {
+                                      label: '3. Tim Lapangan',
+                                      ok: Boolean(activeCase.evaluation?.fieldVerifiedBy)
+                                    },
+                                    {
+                                      label: '4. Kepala Bidang / Divisi',
+                                      ok: Boolean(activeCase.lpj?.kadivReviewedBy)
+                                    }
+                                  ].map((step) => (
+                                    <span
+                                      key={step.label}
+                                      className={`px-2.5 py-1 rounded-full border font-semibold ${
+                                        step.ok
+                                          ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                                          : 'border-amber-300 bg-white text-amber-900'
+                                      }`}
+                                    >
+                                      {step.ok ? '✓ ' : '• '}
+                                      {step.label}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            ) : canMonevEvaluate ? (
+                              <div className="space-y-3">
+                                <div className="rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs text-slate-700">
+                                  <strong>Target / KPI Program:</strong> {activeProgram.targetKpi}
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                  <textarea
+                                    rows={2}
+                                    value={evalActual}
+                                    onChange={(e) => setEvalActual(e.target.value)}
+                                    placeholder="Capaian aktual dibanding target/KPI *"
+                                    className="rounded-lg border border-slate-300 px-3 py-2"
+                                  />
+                                  <select
+                                    value={evalKpiStatus}
+                                    onChange={(e) =>
+                                      setEvalKpiStatus(
+                                        e.target.value as
+                                          | 'Tercapai'
+                                          | 'Tercapai Sebagian'
+                                          | 'Belum Tercapai'
+                                      )
+                                    }
+                                    className="rounded-lg border border-slate-300 px-3 py-2 bg-white"
+                                  >
+                                    <option value="Tercapai">Tercapai</option>
+                                    <option value="Tercapai Sebagian">Tercapai Sebagian</option>
+                                    <option value="Belum Tercapai">Belum Tercapai</option>
+                                  </select>
+                                  <textarea
+                                    rows={2}
+                                    value={evalBenefits}
+                                    onChange={(e) => setEvalBenefits(e.target.value)}
+                                    placeholder="Ringkasan manfaat & dampak bagi masyarakat"
+                                    className="rounded-lg border border-slate-300 px-3 py-2"
+                                  />
+                                  <textarea
+                                    rows={2}
+                                    value={evalChallenges}
+                                    onChange={(e) => setEvalChallenges(e.target.value)}
+                                    placeholder="Kendala utama selama pelaksanaan"
+                                    className="rounded-lg border border-slate-300 px-3 py-2"
+                                  />
+                                  <textarea
+                                    rows={2}
+                                    value={evalLessons}
+                                    onChange={(e) => setEvalLessons(e.target.value)}
+                                    placeholder="Pembelajaran & rekomendasi untuk siklus berikutnya *"
+                                    className="md:col-span-2 rounded-lg border border-slate-300 px-3 py-2"
+                                  />
+                                </div>
+                                <div className="flex justify-end">
+                                  <button
+                                    type="button"
+                                    disabled={saving}
+                                    onClick={handleSaveEvaluation}
+                                    className="px-5 py-2 rounded-lg bg-[#0B1F33] hover:bg-[#132F4C] text-white font-semibold cursor-pointer"
+                                  >
+                                    Sahkan Evaluasi &amp; Tutup Program (Selesai)
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="text-sm text-slate-600">
+                                Evaluasi hasil &amp; dampak program diisi oleh{' '}
+                                <strong>BP / Tim Monev</strong> (login:{' '}
+                                <strong>perencanaan</strong>, <strong>reviewer</strong>, atau{' '}
+                                <strong>implementasi</strong>).
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    )}
+                  </div>
+                );
+              })()
             )}
           </div>
         )}
