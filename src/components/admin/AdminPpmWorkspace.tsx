@@ -10,7 +10,7 @@ import {
   Search,
   UserPlus
 } from 'lucide-react';
-import { fetchPpmFlow, mutatePpmFlow, savePpmFlow } from '../../lib/ppmApi';
+import { fetchPpmFlow, getPpmCaseActionHint, mutatePpmFlow, savePpmFlow } from '../../lib/ppmApi';
 import { getUrlParam, updateUrlParams } from '../../lib/urlState';
 import { PPM_STAGE_LABELS, PpmCase, PpmFlowSnapshot, PpmProgramPlan } from '../../types/ppm';
 import { formatRupiahFull, StatStrip, StatusBadge } from './AdminPrimitives';
@@ -678,8 +678,14 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
   const programCases = useMemo(() => {
     if (!activeProgram) return [];
     const list = flow.cases.filter((c) => c.programId === activeProgram.id);
-    return list.filter((c) => matchesCaseActionTab(c, stageFilter));
-  }, [flow.cases, activeProgram, stageFilter]);
+    return list
+      .filter((c) => matchesCaseActionTab(c, stageFilter))
+      .sort(
+        (a, b) =>
+          Number(Boolean(getPpmCaseActionHint(b, userRole))) -
+          Number(Boolean(getPpmCaseActionHint(a, userRole)))
+      );
+  }, [flow.cases, activeProgram, stageFilter, userRole]);
 
   const activeCase: PpmCase | null = useMemo(
     () => flow.cases.find((c) => c.id === selectedCaseId) || null,
@@ -1482,8 +1488,14 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {programCases.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50/70">
+                  {programCases.map((item) => {
+                    const actionHint = getPpmCaseActionHint(item, userRole);
+                    const actionable = Boolean(actionHint);
+                    return (
+                    <tr
+                      key={item.id}
+                      className={actionable ? 'bg-amber-50/50 hover:bg-amber-50/80' : 'hover:bg-slate-50/70'}
+                    >
                       <td className="py-3.5 px-4 font-mono text-slate-700 whitespace-nowrap">
                         {item.ticketNo}
                       </td>
@@ -1499,7 +1511,14 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
                       </td>
                       <td className="py-3.5 px-4 space-y-1.5">
                         <div className="flex flex-col items-start gap-1">
-                          <StatusBadge value={getEffectiveCaseStatus(item)} />
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <StatusBadge value={getEffectiveCaseStatus(item)} />
+                            {actionHint && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[11px] font-bold">
+                                {actionHint}
+                              </span>
+                            )}
+                          </div>
                           {(() => {
                             const newProgCount = item.progressReports.filter(
                               (pr) => !pr.reviewStatus || pr.reviewStatus === 'Menunggu Persetujuan'
@@ -1545,13 +1564,18 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenCaseDetail(item)}
-                          className="px-3.5 py-1.5 rounded-lg bg-[#0B1F33] hover:bg-[#132F4C] text-white font-semibold cursor-pointer"
+                          className={`px-3.5 py-1.5 rounded-lg font-semibold cursor-pointer ${
+                            actionable
+                              ? 'bg-amber-500 hover:bg-amber-600 text-slate-950'
+                              : 'bg-[#0B1F33] hover:bg-[#132F4C] text-white'
+                          }`}
                         >
-                          Detail
+                          {actionable ? 'Tindak Lanjut' : 'Detail'}
                         </button>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -1654,8 +1678,15 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
               <tbody className="divide-y divide-slate-200">
                 {filteredPrograms.map((prg) => {
                   const m = getProgramCaseMetrics(flow.cases, prg.id);
+                  const actionableCount = m.list.filter((c) =>
+                    Boolean(getPpmCaseActionHint(c, userRole))
+                  ).length;
+                  const actionable = actionableCount > 0;
                   return (
-                    <tr key={prg.id} className="hover:bg-slate-50/70">
+                    <tr
+                      key={prg.id}
+                      className={actionable ? 'bg-amber-50/40 hover:bg-amber-50/70' : 'hover:bg-slate-50/70'}
+                    >
                       <td className="py-3.5 px-4 font-mono text-slate-700 whitespace-nowrap">
                         {prg.code}
                       </td>
@@ -1711,9 +1742,13 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenProgramDetail(prg)}
-                          className="px-3.5 py-1.5 rounded-lg bg-[#0B1F33] hover:bg-[#132F4C] text-white font-semibold cursor-pointer"
+                          className={`px-3.5 py-1.5 rounded-lg font-semibold cursor-pointer ${
+                            actionable
+                              ? 'bg-amber-500 hover:bg-amber-600 text-slate-950'
+                              : 'bg-[#0B1F33] hover:bg-[#132F4C] text-white'
+                          }`}
                         >
-                          Detail
+                          {actionable ? 'Tindak Lanjut' : 'Detail'}
                         </button>
                       </td>
                     </tr>

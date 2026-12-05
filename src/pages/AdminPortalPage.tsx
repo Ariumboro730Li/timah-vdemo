@@ -21,7 +21,7 @@ import {
   X
 } from 'lucide-react';
 import { ActiveSession } from '../lib/auth';
-import { fetchPpmFlow } from '../lib/ppmApi';
+import { fetchPpmFlow, getPpmCaseActionHint } from '../lib/ppmApi';
 import { evaluatePumkLoanHealth, fetchPumkFlow } from '../lib/pumkApi';
 import { loadAllAdminSnapshots } from '../lib/snapshots';
 import { getUrlParam, updateUrlParams } from '../lib/urlState';
@@ -212,114 +212,7 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
 
   const pendingImplementationCount = useMemo(() => {
     const cases = ppmFlow?.cases || [];
-    const roleLower = session.roleLabel.toLowerCase();
-    const isSuperAdmin = roleLower.includes('super admin');
-    const isImplementasi = roleLower.includes('implementasi');
-    const isReviewer = roleLower.includes('reviewer');
-    const isKadiv = roleLower.includes('kepala divisi');
-    const isKomite = roleLower.includes('komite');
-    const isDireksi = roleLower.includes('direksi');
-    const isPerencanaan = roleLower.includes('perencanaan');
-
-    return cases.filter((c) => {
-      const hasDisbursed = c.agreement?.tranches?.some((t) => t.status === 'Dicairkan');
-      const waitingDireksiSign =
-        c.stage === 5 && c.agreement && !hasDisbursed && !c.agreement.direksiSign;
-      const readyTermin1 =
-        c.stage === 5 &&
-        c.agreement &&
-        !hasDisbursed &&
-        Boolean(c.agreement.direksiSign && c.agreement.applicantSign);
-      const waitingNextTrancheVerification =
-        c.stage === 5 &&
-        Boolean(c.agreement?.tranches?.some((t) => t.status === 'Menunggu Verifikasi'));
-      const hasPendingProgressReview =
-        c.stage === 5 &&
-        Boolean(
-          c.progressReports?.some(
-            (pr) => !pr.reviewStatus || pr.reviewStatus === 'Menunggu Persetujuan'
-          )
-        );
-      const hasPendingMonitoringReview =
-        c.stage === 5 &&
-        Boolean(
-          c.monitoringVisits?.some(
-            (mv) => !mv.reviewStatus || mv.reviewStatus === 'Menunggu Persetujuan'
-          )
-        );
-
-      const isLpjInProcess =
-        c.status === 'Evaluasi & LPJ' &&
-        Boolean(c.lpj) &&
-        c.lpj?.verificationStatus !== 'Perlu Revisi';
-      const lpjStep2Done = c.lpj?.verificationStatus === 'Terverifikasi';
-      const lpjStep3Done = Boolean(c.evaluation?.fieldVerifiedBy);
-      const lpjStep4Done = Boolean(c.lpj?.kadivReviewedBy);
-      const lpjStep5Done = Boolean(c.evaluation?.evaluatedBy);
-
-      if (isSuperAdmin) {
-        return (
-          c.status === 'Pengajuan Masuk' ||
-          c.status === 'Pemeriksaan Administrasi' ||
-          c.status === 'Pemeriksaan Berkas' ||
-          c.status === 'Scoring Proposal' ||
-          c.status === 'Penilaian Implementasi' ||
-          c.status === 'Review Kepala Divisi' ||
-          c.status === 'Keputusan Komite' ||
-          c.status === 'Persetujuan Direksi' ||
-          c.status === 'Menunggu Persetujuan' ||
-          c.status === 'Proses Pencairan & SPK' ||
-          (isLpjInProcess && (!lpjStep2Done || !lpjStep3Done || !lpjStep4Done || !lpjStep5Done)) ||
-          waitingDireksiSign ||
-          readyTermin1 ||
-          waitingNextTrancheVerification ||
-          hasPendingProgressReview ||
-          hasPendingMonitoringReview
-        );
-      }
-      if (isImplementasi) {
-        return (
-          c.status === 'Pengajuan Masuk' ||
-          c.status === 'Pemeriksaan Administrasi' ||
-          c.status === 'Pemeriksaan Berkas' ||
-          c.status === 'Proses Pencairan & SPK' ||
-          (isLpjInProcess && !lpjStep2Done) ||
-          readyTermin1 ||
-          waitingNextTrancheVerification ||
-          hasPendingProgressReview ||
-          hasPendingMonitoringReview
-        );
-      }
-      if (isReviewer) {
-        return (
-          c.status === 'Scoring Proposal' ||
-          c.status === 'Penilaian Implementasi' ||
-          (isLpjInProcess && lpjStep2Done && lpjStep3Done && lpjStep4Done && !lpjStep5Done)
-        );
-      }
-      if (isKadiv) {
-        return (
-          c.status === 'Review Kepala Divisi' ||
-          c.status === 'Persetujuan Direksi' ||
-          c.status === 'Menunggu Persetujuan' ||
-          (isLpjInProcess && !lpjStep4Done)
-        );
-      }
-      if (isDireksi) {
-        return (
-          c.status === 'Persetujuan Direksi' ||
-          c.status === 'Menunggu Persetujuan' ||
-          waitingDireksiSign
-        );
-      }
-      if (isKomite) {
-        return c.status === 'Keputusan Komite' || c.status === 'Layak Bersyarat';
-      }
-      if (isPerencanaan) {
-        return isLpjInProcess && lpjStep2Done && lpjStep3Done && lpjStep4Done && !lpjStep5Done;
-      }
-      return false;
-    }).length;
+    return cases.filter((c) => Boolean(getPpmCaseActionHint(c, session.roleLabel))).length;
   }, [ppmFlow, session.roleLabel]);
 
   const pendingPumkBySub = useMemo(() => {

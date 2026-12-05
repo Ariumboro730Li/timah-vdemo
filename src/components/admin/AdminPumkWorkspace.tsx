@@ -1310,11 +1310,6 @@ export const AdminPumkWorkspace: React.FC<AdminPumkWorkspaceProps> = ({
     (c.contract?.contractNo || '').toLowerCase().includes(q) ||
     (c.contract?.vaNumber || '').toLowerCase().includes(q);
 
-  const actionableCasesForRole = useMemo(
-    () => flow.cases.filter((c) => Boolean(getCaseActionHint(c))),
-    [flow.cases, roleLower]
-  );
-
   const pengajuanCases = useMemo(
     () =>
       flow.cases
@@ -3097,16 +3092,7 @@ export const AdminPumkWorkspace: React.FC<AdminPumkWorkspaceProps> = ({
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           <span>Muat Ulang</span>
         </button>
-        {(isVerifikatorPumk || isAnalisPumk) && submoduleId === 'pengajuan' && (
-          <button
-            type="button"
-            onClick={() => setShowNewModal(true)}
-            className="px-4 py-2 rounded-lg bg-[#0B1F33] hover:bg-[#132F4C] text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Tambah Pengajuan PUMK</span>
-          </button>
-        )}
+      
       </div>
     </div>
   );
@@ -3151,54 +3137,6 @@ export const AdminPumkWorkspace: React.FC<AdminPumkWorkspaceProps> = ({
       )}
 
       {commonToolbar}
-
-      {actionableCasesForRole.length > 0 &&
-        (submoduleId === 'pengajuan' || submoduleId === 'data-mitra') && (
-          <div className="rounded-xl border border-amber-300 bg-amber-50/80 px-4 py-3 text-sm space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="font-bold text-amber-950 flex items-center gap-2">
-                <span className="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-amber-500 text-slate-950 text-xs font-bold">
-                  {actionableCasesForRole.length}
-                </span>
-                <span>Permohonan Menunggu Tindakan Anda ({userRole})</span>
-              </div>
-              <span className="text-xs text-amber-900">
-                Klik tombol di kanan untuk langsung membuka &amp; memproses permohonan.
-              </span>
-            </div>
-            <div className="space-y-1.5">
-              {actionableCasesForRole.map((c) => {
-                const hint = getCaseActionHint(c);
-                return (
-                  <div
-                    key={c.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white border border-amber-200 px-3 py-2 text-xs"
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono font-bold text-slate-900">{c.regNo}</span>
-                      <span className="font-semibold text-slate-950">
-                        {c.businessProfile.businessName}
-                      </span>
-                      <StatusBadge value={c.status} />
-                      {hint && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[11px] font-bold">
-                          {hint}
-                        </span>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openDetail(c)}
-                      className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold cursor-pointer"
-                    >
-                      Tindak Sekarang →
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
       {/* SUBMODUL 1: PENGAJUAN */}
       {submoduleId === 'pengajuan' && (
