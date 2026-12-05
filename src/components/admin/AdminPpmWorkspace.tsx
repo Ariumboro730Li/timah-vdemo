@@ -73,20 +73,44 @@ function matchesCaseActionTab(c: PpmCase, tab: CaseActionTab): boolean {
   return true;
 }
 
+function needsLpjRoleAction(c: PpmCase, roleLower: string): boolean {
+  if (c.status !== 'Evaluasi & LPJ' || !c.lpj || c.lpj.verificationStatus === 'Perlu Revisi') {
+    return false;
+  }
+  const step2Done = c.lpj.verificationStatus === 'Terverifikasi';
+  const step3Done = Boolean(c.evaluation?.fieldVerifiedBy);
+  const step4Done = Boolean(c.lpj.kadivReviewedBy);
+  const step5Done = Boolean(c.evaluation?.evaluatedBy);
+
+  if (roleLower.includes('super admin')) {
+    return !step2Done || !step3Done || !step4Done || !step5Done;
+  }
+  if (roleLower.includes('implementasi')) {
+    return !step2Done;
+  }
+  if (roleLower.includes('kepala divisi')) {
+    return !step4Done;
+  }
+  if (roleLower.includes('perencanaan') || roleLower.includes('reviewer')) {
+    return step2Done && step3Done && step4Done && !step5Done;
+  }
+  return false;
+}
+
 function pickDefaultCaseTab(cases: PpmCase[], roleLower: string): CaseActionTab {
   if (roleLower.includes('super admin')) return 'all';
   if (roleLower.includes('reviewer')) {
     if (cases.some((c) => matchesCaseActionTab(c, 'scoring'))) return 'scoring';
-    if (cases.some((c) => c.status === 'Evaluasi & LPJ')) return 'evaluasi';
+    if (cases.some((c) => needsLpjRoleAction(c, roleLower))) return 'evaluasi';
     return 'all';
   }
   if (roleLower.includes('perencanaan')) {
-    return cases.some((c) => c.status === 'Evaluasi & LPJ') ? 'evaluasi' : 'all';
+    return cases.some((c) => needsLpjRoleAction(c, roleLower)) ? 'evaluasi' : 'all';
   }
   if (roleLower.includes('kepala divisi')) {
     if (cases.some((c) => matchesCaseActionTab(c, 'kadiv'))) return 'kadiv';
     if (cases.some((c) => matchesCaseActionTab(c, 'direksi'))) return 'direksi';
-    if (cases.some((c) => c.status === 'Evaluasi & LPJ' && Boolean(c.lpj) && !c.lpj?.kadivReviewedBy)) {
+    if (cases.some((c) => needsLpjRoleAction(c, roleLower))) {
       return 'evaluasi';
     }
     return 'all';
@@ -131,7 +155,7 @@ function pickDefaultCaseTab(cases: PpmCase[], roleLower: string): CaseActionTab 
     ) {
       return 'pelaksanaan';
     }
-    if (cases.some((c) => c.status === 'Evaluasi & LPJ')) return 'evaluasi';
+    if (cases.some((c) => needsLpjRoleAction(c, roleLower))) return 'evaluasi';
     return 'all';
   }
   return 'all';
@@ -1392,15 +1416,22 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
                 Semua ({metrics.totalSubmitted})
               </button>
               {(() => {
-                const tabCounts = CASE_ACTION_TABS.map((tab) => ({
-                  ...tab,
-                  count: metrics.list.filter((c) => matchesCaseActionTab(c, tab.id)).length
-                }));
-                const hasMultipleActiveTabs = tabCounts.filter((t) => t.count > 0).length > 1;
+                const tabCounts = CASE_ACTION_TABS.map((tab) => {
+                  const matched = metrics.list.filter((c) => matchesCaseActionTab(c, tab.id));
+                  const pendingCount =
+                    tab.id === 'evaluasi'
+                      ? metrics.list.filter((c) => needsLpjRoleAction(c, roleLower)).length
+                      : matched.length;
+                  return {
+                    ...tab,
+                    totalCount: matched.length,
+                    pendingCount
+                  };
+                });
 
                 return tabCounts.map((tab) => {
                   const isActive = stageFilter === tab.id;
-                  const showOrangeBadge = hasMultipleActiveTabs && tab.count > 0;
+                  const showOrangeBadge = tab.pendingCount > 0;
                   return (
                     <button
                       key={tab.id}
@@ -1421,10 +1452,10 @@ export const AdminPpmWorkspace: React.FC<AdminPpmWorkspaceProps> = ({
                             isActive ? 'bg-amber-400 text-slate-950' : 'bg-amber-500 text-slate-950'
                           }`}
                         >
-                          {tab.count}
+                          {tab.pendingCount}
                         </span>
                       ) : (
-                        <span>({tab.count})</span>
+                        <span>({tab.totalCount})</span>
                       )}
                     </button>
                   );

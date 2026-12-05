@@ -21,6 +21,8 @@ const FALLBACK_INTERNAL_ACCOUNTS: QuickInternalAccount[] = [
   { username: 'direksi', fullName: 'Ir. Rahmat Hidayat', role: 'Direksi / Komite' },
   { username: 'implementasi', fullName: 'Siti Rahmawati', role: 'Bidang Implementasi' },
   { username: 'komite', fullName: 'Drs. Agus Setiawan', role: 'Komite Seleksi' },
+  { username: 'pumk_verifikator', fullName: 'Rendra Wijaya', role: 'Admin / Verifikator PUMK' },
+  { username: 'pumk_analis', fullName: 'Nadia Kusuma', role: 'Analis Pembiayaan PUMK' },
   { username: 'superadmin', fullName: 'Super Admin', role: 'Super Admin' }
 ];
 

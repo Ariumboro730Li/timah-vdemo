@@ -22,6 +22,7 @@ import {
   uploadPemohonDocument
 } from '../lib/pemohonApi';
 import { fetchPpmFlow, formatTrancheLabel, mutatePpmFlow } from '../lib/ppmApi';
+import { evaluatePumkLoanHealth, fetchPumkFlow } from '../lib/pumkApi';
 import { getUrlParam, updateUrlParams } from '../lib/urlState';
 import { BrandMark } from '../components/BrandMark';
 import { formatRupiahCompact, formatRupiahFull, StatStrip, StatusBadge } from '../components/admin/AdminPrimitives';
@@ -29,6 +30,7 @@ import { PlanningFormModal } from '../components/admin/AdminPlanningStagesPanel'
 import { SubmissionFormSection } from '../components/pemohon/SubmissionFormSection';
 import { ProgressAndLpjSection } from '../components/pemohon/ProgressAndLpjSection';
 import { ProfileSection } from '../components/pemohon/ProfileSection';
+import { PumkCaseDetailModal } from '../components/pemohon/PumkApplicantSection';
 import {
   LpjReport,
   PemohonSnapshotData,
@@ -38,6 +40,7 @@ import {
   SubmissionType
 } from '../types/pemohon';
 import { PPM_STAGE_LABELS, PpmCase, PpmFlowSnapshot } from '../types/ppm';
+import { PUMK_STAGE_LABELS, PumkCase, PumkFlowSnapshot } from '../types/pumk';
 
 function mapPpmCaseToSubmission(item: PpmCase): PemohonSubmission {
   let mappedStatus: SubmissionStatus = 'Dalam Verifikasi';
@@ -206,6 +209,65 @@ function mapPpmCaseToSubmission(item: PpmCase): PemohonSubmission {
   };
 }
 
+function mapPumkCaseToSubmission(item: PumkCase): PemohonSubmission {
+  const stageMeta = PUMK_STAGE_LABELS[item.stage - 1];
+  const approvedAmt =
+    item.contract?.principalAmount || item.committeeDecision?.approvedPlafon || 0;
+  return {
+    id: item.id,
+    ticketNo: item.regNo,
+    ownerUsername: item.applicantUsername,
+    type: 'Pendanaan UMKM',
+    title: item.businessProfile.businessName,
+    category: item.businessProfile.sector || 'Pendanaan PUMK',
+    region: item.businessProfile.region,
+    locationDetail: item.businessProfile.businessAddress,
+    requestedAmount: item.fundingRequest.requestedAmount,
+    approvedAmount: approvedAmt > 0 ? approvedAmt : undefined,
+    beneficiaryCount: item.businessCondition.workerCount || 1,
+    summary: item.fundingRequest.purpose,
+    submittedAt: item.createdAt.slice(0, 10),
+    status: item.status as SubmissionStatus,
+    currentStage: stageMeta ? stageMeta.title : item.status,
+    reviewerNote:
+      item.committeeDecision?.note ||
+      item.pumkRecommendation?.summary ||
+      item.adminVerification?.note ||
+      item.history[0]?.note ||
+      '',
+    timeline: PUMK_STAGE_LABELS.map((st) => ({
+      step: st.title,
+      date: st.stage <= item.stage ? item.updatedAt.slice(0, 10) : 'Menunggu',
+      status: st.stage < item.stage ? 'selesai' : st.stage === item.stage ? 'aktif' : 'menunggu',
+      note: st.subtitle
+    })),
+    documents: item.documents.map((d) => ({
+      id: d.id,
+      label: d.label,
+      fileName: d.fileName || '-',
+      sizeLabel: d.status,
+      uploadedAt: d.uploadedAt || item.createdAt.slice(0, 10),
+      url: d.fileUrl
+    })),
+    requirements: item.documents.map((d) => ({
+      id: d.id,
+      name: d.label,
+      instruction: d.note || 'Dokumen pendukung PUMK',
+      status:
+        d.status === 'Sesuai'
+          ? 'Lengkap'
+          : d.status === 'Perlu Perbaikan' || d.status === 'Belum Diunggah'
+          ? 'Perlu Diunggah'
+          : 'Menunggu Pemeriksaan',
+      fileName: d.fileName,
+      url: d.fileUrl,
+      uploadedAt: d.uploadedAt
+    })),
+    progressReports: [],
+    lpjReport: null
+  };
+}
+
 type PemohonNavKey =
   | 'status'
   | 'ajukan'
@@ -243,6 +305,7 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
 
   const [snapshot, setSnapshot] = useState<PemohonSnapshotData | null>(null);
   const [ppmFlow, setPpmFlow] = useState<PpmFlowSnapshot | null>(null);
+  const [pumkFlow, setPumkFlow] = useState<PumkFlowSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -250,9 +313,9 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
   const [selectedSubmissionId, setSelectedSubmissionId] = useState<string | null>(() =>
     getUrlParam('id')
   );
-  const [detailModalTab, setDetailModalTab] = useState<'perjanjian' | 'tahapan' | 'dokumen'>(
-    'tahapan'
-  );
+  const [detailModalTab, setDetailModalTab] = useState<
+    'data' | 'perjanjian' | 'tahapan' | 'dokumen'
+  >('data');
 
   useEffect(() => {
     const onPopState = () => {
@@ -277,11 +340,12 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([fetchPemohonSnapshot(), fetchPpmFlow()])
-      .then(([pemohonData, ppmData]) => {
+    Promise.all([fetchPemohonSnapshot(), fetchPpmFlow(), fetchPumkFlow().catch(() => null)])
+      .then(([pemohonData, ppmData, pumkData]) => {
         if (active) {
           setSnapshot(pemohonData);
           setPpmFlow(ppmData);
+          if (pumkData) setPumkFlow(pumkData);
           setLoadError(null);
         }
       })
@@ -300,14 +364,22 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
 
   const mySubmissions = useMemo(() => {
     const username = session.identifier.toLowerCase();
+    const nameLower = session.name.toLowerCase();
     const ppmItems = (ppmFlow?.cases || [])
       .filter((item) => (item.ownerUsername || '').toLowerCase() === username)
       .map(mapPpmCaseToSubmission);
+    const pumkItems = (pumkFlow?.cases || [])
+      .filter(
+        (item) =>
+          item.applicantUsername.toLowerCase() === username ||
+          item.applicantName.toLowerCase() === nameLower
+      )
+      .map(mapPumkCaseToSubmission);
     const otherItems = (snapshot?.submissions || []).filter(
       (item) => (item.ownerUsername || '').toLowerCase() === username
     );
-    return [...ppmItems, ...otherItems];
-  }, [snapshot, ppmFlow, session.identifier]);
+    return [...pumkItems, ...ppmItems, ...otherItems];
+  }, [snapshot, ppmFlow, pumkFlow, session.identifier, session.name]);
 
   const openPpmPrograms = useMemo(() => {
     return (ppmFlow?.programs || []).filter(
@@ -762,13 +834,35 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
     );
   };
 
+  const pumkActionBadge = useMemo(() => {
+    const uname = session.identifier.toLowerCase();
+    const nameLower = session.name.toLowerCase();
+    const mine = (pumkFlow?.cases || []).filter(
+      (c) =>
+        c.applicantUsername.toLowerCase() === uname ||
+        c.applicantName.toLowerCase() === nameLower
+    );
+    return mine.filter(
+      (c) =>
+        c.status === 'Perlu Dilengkapi' ||
+        c.status === 'Ditolak — Pembinaan' ||
+        (c.status === 'Akad & Pencairan' && Boolean(c.contract) && !c.contract?.applicantSign) ||
+        evaluatePumkLoanHealth(c).earlyWarningActive
+    ).length;
+  }, [pumkFlow, session.identifier, session.name]);
+
   const navItems: {
     key: PemohonNavKey;
     label: string;
     icon: React.FC<{ className?: string }>;
     badge?: number;
   }[] = [
-    { key: 'status', label: 'Status Pengajuan', icon: ClipboardList },
+    {
+      key: 'status',
+      label: 'Status Pengajuan',
+      icon: ClipboardList,
+      badge: pumkActionBadge > 0 ? pumkActionBadge : undefined
+    },
     { key: 'ajukan', label: 'Buat Pengajuan', icon: FilePlus2 },
     { key: 'progres_lpj', label: 'Progres & LPJ', icon: ClipboardCheck },
     { key: 'profil', label: 'Profil Saya', icon: UserCircle2 }
@@ -851,13 +945,30 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
       st === 'Selesai' ||
       st === 'Monitoring Pelaksanaan' ||
       st === 'Evaluasi & LPJ' ||
+      st === 'Aktif — Pembayaran Angsuran' ||
+      st === 'Dalam Penanganan / Restrukturisasi' ||
+      st === 'Lunas — Evaluasi Kelanjutan' ||
+      st === 'Graduation (Naik Kelas)' ||
+      st === 'Repeat Financing' ||
       st.startsWith('Pencairan Termin') ||
       st.startsWith('Menunggu Verifikasi Termin');
 
     const approvedCount = mySubmissions.filter((s) => isApprovedOrRunningStatus(s.status)).length;
     const inProcessCount = mySubmissions.filter(
-      (s) => s.status === 'Menunggu Verifikasi' || s.status === 'Dalam Verifikasi'
+      (s) =>
+        s.status === 'Menunggu Verifikasi' ||
+        s.status === 'Dalam Verifikasi' ||
+        s.status === 'Pengajuan Masuk' ||
+        s.status === 'Analisis 5C' ||
+        s.status === 'Survei Lapangan' ||
+        s.status === 'Rekomendasi PUMK' ||
+        s.status === 'Komite Pendanaan' ||
+        s.status === 'Akad & Pencairan'
     ).length;
+
+    const activePumkCase = selectedSubmissionId
+      ? pumkFlow?.cases.find((c) => c.id === selectedSubmissionId) || null
+      : null;
 
     const activeLinkedPpm = activeSubmission
       ? ppmFlow?.cases.find((c) => c.id === activeSubmission.id)
@@ -866,49 +977,45 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
     const resolvedDetailTab =
       detailModalTab === 'perjanjian' && !hasActiveAgreement ? 'tahapan' : detailModalTab;
 
-    // Modal Detail Pengajuan (terbuka saat user klik Detail pada baris tabel)
-    const activeSubmissionModal = activeSubmission ? (
+    // Modal Detail Pengajuan PPM / Bantuan Sosial (untuk PUMK menggunakan PumkCaseDetailModal)
+    const activeSubmissionModal =
+      activeSubmission && !activePumkCase ? (
       <PlanningFormModal
         open={true}
         title={`Detail Pengajuan · ${activeSubmission.ticketNo}`}
-        maxWidthClass="max-w-5xl h-[90vh]"
+        maxWidthClass="max-w-[95vw] xl:max-w-[1440px] h-[90vh]"
+        bodyClassName="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden text-sm"
         onClose={() => {
           setSelectedSubmissionId(null);
           updateUrlParams({ tab: 'status', id: null });
           setActionBanner(null);
         }}
         headerExtra={<StatusBadge value={activeSubmission.status} />}
-      >
-        <div className="space-y-6">
-          {actionBanner && (
-            <div
-              className={`rounded-xl border px-4 py-3 text-sm ${
-                actionBanner.type === 'ok'
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                  : 'border-rose-200 bg-rose-50 text-rose-800'
-              }`}
-            >
-              {actionBanner.text}
-            </div>
-          )}
-
-          <div className="space-y-6">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
-              <div>
-                <div className="text-sm font-medium text-slate-500">
-                  {activeSubmission.ticketNo} · {activeSubmission.type} ·{' '}
-                  {activeSubmission.category}
-                </div>
-                <h2 className="mt-1 text-xl font-bold text-slate-950">
-                  {activeSubmission.title}
-                </h2>
+        stickySubheader={
+          <div className="space-y-3">
+            {actionBanner && (
+              <div
+                className={`rounded-xl border px-4 py-2.5 text-sm ${
+                  actionBanner.type === 'ok'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                    : 'border-rose-200 bg-rose-50 text-rose-800'
+                }`}
+              >
+                {actionBanner.text}
               </div>
+            )}
+
+            <div>
+              <div className="text-xs font-mono text-slate-500">
+                {activeSubmission.ticketNo} · {activeSubmission.type} · {activeSubmission.category}
+              </div>
+              <h2 className="mt-0.5 text-xl font-bold text-slate-950">{activeSubmission.title}</h2>
             </div>
 
-            <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+            <div className="bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
               <div>
                 <div className="text-slate-500">Dana Diajukan</div>
-                <div className="mt-1 font-bold text-slate-950 tabular-nums">
+                <div className="mt-0.5 font-bold text-slate-950 tabular-nums">
                   {formatRupiahFull(activeSubmission.requestedAmount)}
                 </div>
               </div>
@@ -921,77 +1028,55 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
                       ?.approvedAmount ||
                     0;
                   if (activeSubmission.status === 'Ditolak') {
-                    return <div className="mt-1 font-semibold text-rose-700">Ditolak</div>;
+                    return <div className="mt-0.5 font-semibold text-rose-700">Ditolak</div>;
                   }
                   if (approvedAmt > 0) {
                     return (
-                      <div className="mt-1 font-bold text-emerald-700 tabular-nums">
+                      <div className="mt-0.5 font-bold text-emerald-700 tabular-nums">
                         {formatRupiahFull(approvedAmt)}
                       </div>
                     );
                   }
                   return (
-                    <div className="mt-1 font-medium text-slate-500">Menunggu persetujuan</div>
+                    <div className="mt-0.5 font-medium text-slate-500">Menunggu persetujuan</div>
                   );
                 })()}
               </div>
               <div>
                 <div className="text-slate-500">Tanggal Pengajuan</div>
-                <div className="mt-1 font-semibold text-slate-950">
+                <div className="mt-0.5 font-semibold text-slate-950">
                   {activeSubmission.submittedAt}
                 </div>
               </div>
               <div>
                 <div className="text-slate-500">Lokasi</div>
-                <div className="mt-1 font-semibold text-slate-950">
+                <div className="mt-0.5 font-semibold text-slate-950">
                   {activeSubmission.locationDetail}, {activeSubmission.region}
                 </div>
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-[#FAFAF8] p-4 space-y-1.5">
-              <div className="text-sm font-semibold text-slate-900">
-                Catatan Terbaru dari Tim Verifikasi
-              </div>
-              <p className="text-sm text-slate-700 leading-relaxed">
-                {activeSubmission.reviewerNote}
-              </p>
-              <div className="pt-2 flex flex-wrap gap-2">
-                {activeSubmission.requirements.some((r) => r.status === 'Perlu Diunggah') && (
-                  <button
-                    type="button"
-                    onClick={() => handleNavClick('persyaratan')}
-                    className="px-4 py-2 rounded-lg bg-[#0B1F33] text-white text-sm font-semibold cursor-pointer"
-                  >
-                    Lengkapi Persyaratan Sekarang
-                  </button>
-                )}
-                
-                {isApprovedOrRunningStatus(activeSubmission.status) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProgressTargetId(activeSubmission.id);
-                      handleNavClick('progres_lpj');
-                    }}
-                    className="px-4 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-semibold cursor-pointer"
-                  >
-                    Laporkan Progres / Kirim LPJ
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Tabs: Perjanjian & Termin | Tahapan Proses | Dokumen */}
-            <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+            {/* Tabs: Data Pengajuan | Perjanjian & Termin | Tahapan Proses | Dokumen */}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setDetailModalTab('data')}
+                className={`px-4 py-2 rounded-lg text-sm font-semibold border transition-colors cursor-pointer ${
+                  resolvedDetailTab === 'data'
+                    ? 'bg-[#0B1F33] text-white border-[#0B1F33]'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                Data Pengajuan
+              </button>
               {hasActiveAgreement && (
                 <button
                   type="button"
                   onClick={() => setDetailModalTab('perjanjian')}
-                  className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                  className={`px-4 py-2 rounded-lg text-sm font-semibold border transition-colors cursor-pointer ${
                     resolvedDetailTab === 'perjanjian'
-                      ? 'bg-[#0B1F33] text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      ? 'bg-[#0B1F33] text-white border-[#0B1F33]'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                   }`}
                 >
                   Perjanjian &amp; Termin
@@ -1000,10 +1085,10 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
               <button
                 type="button"
                 onClick={() => setDetailModalTab('tahapan')}
-                className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                className={`px-4 py-2 rounded-lg text-sm font-semibold border transition-colors cursor-pointer ${
                   resolvedDetailTab === 'tahapan'
-                    ? 'bg-[#0B1F33] text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    ? 'bg-[#0B1F33] text-white border-[#0B1F33]'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                 }`}
               >
                 Tahapan Proses
@@ -1011,18 +1096,274 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
               <button
                 type="button"
                 onClick={() => setDetailModalTab('dokumen')}
-                className={`px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                className={`px-4 py-2 rounded-lg text-sm font-semibold border transition-colors cursor-pointer ${
                   resolvedDetailTab === 'dokumen'
-                    ? 'bg-[#0B1F33] text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    ? 'bg-[#0B1F33] text-white border-[#0B1F33]'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                 }`}
               >
                 Dokumen ({activeSubmission.documents.length})
               </button>
             </div>
+          </div>
+        }
+      >
+        {/* Sisi Kiri: Data / Perjanjian / Tahapan / Dokumen (scroll terpisah) */}
+        <div className="flex-1 min-w-0 min-h-0 overflow-y-auto p-6 space-y-5">
+          <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-4 space-y-1.5">
+            <div className="text-sm font-semibold text-slate-900">
+              Catatan Terbaru dari Tim Verifikasi
+            </div>
+            <p className="text-sm text-slate-700 leading-relaxed">
+              {activeSubmission.reviewerNote}
+            </p>
+            <div className="pt-2 flex flex-wrap gap-2">
+              {activeSubmission.requirements.some((r) => r.status === 'Perlu Diunggah') && (
+                <button
+                  type="button"
+                  onClick={() => handleNavClick('persyaratan')}
+                  className="px-4 py-2 rounded-lg bg-[#0B1F33] text-white text-sm font-semibold cursor-pointer"
+                >
+                  Lengkapi Persyaratan Sekarang
+                </button>
+              )}
+              {isApprovedOrRunningStatus(activeSubmission.status) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProgressTargetId(activeSubmission.id);
+                    handleNavClick('progres_lpj');
+                  }}
+                  className="px-4 py-2 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-semibold cursor-pointer"
+                >
+                  Laporkan Progres / Kirim LPJ
+                </button>
+              )}
+            </div>
+          </div>
 
-            {/* Tab 1: Perjanjian Kerja Sama (SPK/MoU), E-Sign Pemohon & Status Pencairan Termin */}
-            {resolvedDetailTab === 'perjanjian' &&
+          {resolvedDetailTab === 'data' && (
+            activeLinkedPpm?.proposalDetail ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* 1. Identitas & Profil Organisasi */}
+                <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+                  <div className="text-base font-bold text-slate-950 border-b border-slate-100 pb-2.5">
+                    1. Identitas &amp; Profil Organisasi
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3.5">
+                    <div>
+                      <div className="text-xs font-medium text-slate-500">Jenis Pemohon</div>
+                      <div className="mt-0.5 text-sm font-semibold text-slate-950">
+                        {activeLinkedPpm.proposalDetail.applicantType}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium text-slate-500">Lama Berdiri / Aktif</div>
+                      <div className="mt-0.5 text-sm font-medium text-slate-900">
+                        {activeLinkedPpm.proposalDetail.organizationProfile.experienceYears}
+                      </div>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <div className="text-xs font-medium text-slate-500">Nama Lembaga / Kelompok</div>
+                      <div className="mt-0.5 text-sm font-semibold text-slate-950">
+                        {activeLinkedPpm.proposalDetail.identity.organizationName}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium text-slate-500">Penanggung Jawab</div>
+                      <div className="mt-0.5 text-sm font-medium text-slate-900">
+                        {activeLinkedPpm.proposalDetail.identity.picName}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium text-slate-500">Kontak</div>
+                      <div className="mt-0.5 text-sm font-medium text-slate-900">
+                        {activeLinkedPpm.proposalDetail.identity.contact}
+                      </div>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <div className="text-xs font-medium text-slate-500">No. Legalitas / Surat Pengantar</div>
+                      <div className="mt-0.5 text-sm font-mono font-medium text-slate-900">
+                        {activeLinkedPpm.proposalDetail.identity.legalityNumber}
+                      </div>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <div className="text-xs font-medium text-slate-500">Alamat Sekretariat / Lokasi</div>
+                      <div className="mt-0.5 text-sm font-medium text-slate-900 leading-relaxed">
+                        {activeLinkedPpm.proposalDetail.identity.address}
+                      </div>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <div className="text-xs font-medium text-slate-500">Struktur Pengurus</div>
+                      <div className="mt-0.5 text-sm text-slate-800 leading-relaxed">
+                        {activeLinkedPpm.proposalDetail.organizationProfile.structureSummary}
+                      </div>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <div className="text-xs font-medium text-slate-500">Rekam Jejak &amp; Pengalaman</div>
+                      <div className="mt-0.5 text-sm text-slate-800 leading-relaxed">
+                        {activeLinkedPpm.proposalDetail.organizationProfile.trackRecord}
+                      </div>
+                    </div>
+                    {activeLinkedPpm.proposalDetail.organizationProfile.dynamicAnswers.map(
+                      (ans, i) => (
+                        <div key={i} className="sm:col-span-2">
+                          <div className="text-xs font-medium text-slate-500">{ans.label}</div>
+                          <div className="mt-0.5 text-sm text-slate-900 leading-relaxed">
+                            {ans.value}
+                          </div>
+                        </div>
+                      )
+                    )}
+                  </div>
+                </div>
+
+                {/* 2. Rencana Kegiatan & Jadwal */}
+                <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+                  <div className="text-base font-bold text-slate-950 border-b border-slate-100 pb-2.5">
+                    2. Rencana Kegiatan &amp; Jadwal
+                  </div>
+                  <div className="space-y-3.5">
+                    <div>
+                      <div className="text-xs font-medium text-slate-500">Program Acuan PT Timah</div>
+                      <div className="mt-0.5 text-sm font-semibold text-slate-950">
+                        {activeLinkedPpm.programTitle}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium text-slate-500">Latar Belakang Masalah</div>
+                      <div className="mt-0.5 text-sm text-slate-900 leading-relaxed">
+                        {activeLinkedPpm.proposalDetail.activityPlan.problemStatement}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium text-slate-500">Tujuan Pelaksanaan</div>
+                      <div className="mt-0.5 text-sm text-slate-900 leading-relaxed">
+                        {activeLinkedPpm.proposalDetail.activityPlan.objective}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium text-slate-500">Bentuk &amp; Metode Kegiatan</div>
+                      <div className="mt-0.5 text-sm text-slate-900 leading-relaxed">
+                        {activeLinkedPpm.proposalDetail.activityPlan.activityForm}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium text-slate-500">Periode Pelaksanaan</div>
+                      <div className="mt-0.5 text-sm font-mono font-semibold text-slate-900">
+                        {activeLinkedPpm.proposalDetail.activityPlan.scheduleStart} s.d.{' '}
+                        {activeLinkedPpm.proposalDetail.activityPlan.scheduleEnd}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3. Rencana Anggaran & Swadaya */}
+                <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+                  <div className="text-base font-bold text-slate-950 border-b border-slate-100 pb-2.5">
+                    3. Rencana Anggaran &amp; Swadaya
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3.5">
+                    <div>
+                      <div className="text-xs font-medium text-slate-500">Dana Diajukan ke PT Timah</div>
+                      <div className="mt-0.5 text-sm font-bold text-slate-950 tabular-nums">
+                        {formatRupiahFull(activeLinkedPpm.proposalDetail.budgetPlan.requestedAmount)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium text-slate-500">Kontribusi / Swadaya Mitra</div>
+                      <div className="mt-0.5 text-sm font-semibold text-emerald-700 tabular-nums">
+                        {formatRupiahFull(activeLinkedPpm.proposalDetail.budgetPlan.selfContribution)}
+                      </div>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <div className="text-xs font-medium text-slate-500">Rincian Alokasi Anggaran</div>
+                      <div className="mt-0.5 text-sm text-slate-900 leading-relaxed whitespace-pre-line">
+                        {activeLinkedPpm.proposalDetail.budgetPlan.costBreakdown}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4. Sasaran, Dampak & Indikator */}
+                <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+                  <div className="text-base font-bold text-slate-950 border-b border-slate-100 pb-2.5">
+                    4. Sasaran, Dampak &amp; Indikator
+                  </div>
+                  <div className="space-y-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <div className="text-xs font-medium text-slate-500">Kelompok Sasaran</div>
+                        <div className="mt-0.5 text-sm font-semibold text-slate-950">
+                          {activeLinkedPpm.proposalDetail.targetAndBenefit.targetGroup}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-xs font-medium text-slate-500">Jumlah Penerima Manfaat</div>
+                        <div className="mt-0.5 text-sm font-semibold text-slate-950">
+                          {activeSubmission.beneficiaryCount.toLocaleString('id-ID')} orang
+                        </div>
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium text-slate-500">Perubahan yang Diharapkan</div>
+                      <div className="mt-0.5 text-sm text-slate-900 leading-relaxed">
+                        {activeLinkedPpm.proposalDetail.targetAndBenefit.expectedChange}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium text-slate-500">Output &amp; Outcome</div>
+                      <div className="mt-0.5 text-sm text-slate-900 leading-relaxed">
+                        {activeLinkedPpm.proposalDetail.targetAndBenefit.outputOutcome}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs font-medium text-slate-500">Indikator Terukur</div>
+                      <div className="mt-0.5 text-sm text-slate-900 leading-relaxed">
+                        {activeLinkedPpm.proposalDetail.targetAndBenefit.verifiableIndicators}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3.5">
+                <div className="text-base font-bold text-slate-950 border-b border-slate-100 pb-2.5">
+                  Ringkasan Data Pengajuan
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <div className="text-xs font-medium text-slate-500">Jenis &amp; Kategori</div>
+                    <div className="mt-0.5 text-sm font-semibold text-slate-950">
+                      {activeSubmission.type} · {activeSubmission.category}
+                      {activeSubmission.isEmergency ? ' (Tanggap Darurat)' : ''}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs font-medium text-slate-500">Perkiraan Penerima Manfaat</div>
+                    <div className="mt-0.5 text-sm font-semibold text-slate-950">
+                      {activeSubmission.beneficiaryCount.toLocaleString('id-ID')} orang
+                    </div>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <div className="text-xs font-medium text-slate-500">Lokasi Kegiatan</div>
+                    <div className="mt-0.5 text-sm font-medium text-slate-900">
+                      {activeSubmission.locationDetail}, {activeSubmission.region}
+                    </div>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <div className="text-xs font-medium text-slate-500">Uraian &amp; Tujuan Pengajuan</div>
+                    <div className="mt-0.5 text-sm text-slate-900 leading-relaxed">
+                      {activeSubmission.summary}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )
+          )}
+
+          {/* Tab: Perjanjian Kerja Sama (SPK/MoU), E-Sign Pemohon & Status Pencairan Termin */}
+          {resolvedDetailTab === 'perjanjian' &&
               (() => {
                 const linkedPpm = activeLinkedPpm;
                 const agreement = linkedPpm?.agreement;
@@ -1298,8 +1639,71 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
                 </div>
               </div>
             )}
-          </div>
         </div>
+
+        {/* Sisi Kanan: Riwayat Proses — scroll terpisah */}
+        <aside className="lg:w-[320px] xl:w-[340px] flex-shrink-0 min-h-0 overflow-y-auto p-5 lg:border-l lg:border-slate-200 bg-[#FAFAF8]/60 space-y-3 text-sm">
+          <div className="text-base font-bold text-slate-950">Riwayat Proses</div>
+          {(() => {
+            const items = [...(activeLinkedPpm?.history || [])].sort(
+              (a, b) => (b.timestampMs || 0) - (a.timestampMs || 0)
+            );
+            const toneMap = {
+              emerald: 'border-emerald-200 bg-emerald-50/80',
+              amber: 'border-amber-200 bg-amber-50/80',
+              rose: 'border-rose-200 bg-rose-50/80',
+              sky: 'border-sky-200 bg-sky-50/80',
+              slate: 'border-slate-200 bg-white'
+            };
+            if (items.length > 0) {
+              return (
+                <div className="space-y-2.5">
+                  {items.map((h) => (
+                    <div
+                      key={h.id}
+                      className={`rounded-lg border p-3.5 space-y-1 ${toneMap[h.tone]}`}
+                    >
+                      <div className="font-semibold text-slate-900">
+                        {h.stage} · {h.decision}
+                      </div>
+                      <div className="text-slate-700 font-medium">{h.actorName}</div>
+                      <div className="text-xs text-slate-500 font-mono">{h.actedAt}</div>
+                      {h.note && (
+                        <p className="text-sm text-slate-700 pt-1.5 border-t border-slate-200/70 leading-relaxed">
+                          {h.note}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              );
+            }
+            const activeHistoryFallback = activeSubmission.timeline.filter(
+              (s) => s.status !== 'menunggu'
+            );
+            if (activeHistoryFallback.length === 0) {
+              return <div className="text-slate-500">Belum ada riwayat proses.</div>;
+            }
+            return (
+              <div className="space-y-2.5">
+                {activeHistoryFallback.map((st, idx) => (
+                  <div
+                    key={idx}
+                    className={`rounded-lg border p-3.5 space-y-1 ${
+                      st.status === 'selesai'
+                        ? 'border-emerald-200 bg-emerald-50/70'
+                        : 'border-amber-200 bg-amber-50/70'
+                    }`}
+                  >
+                    <div className="font-semibold text-slate-900">{st.step}</div>
+                    <div className="text-xs font-mono text-slate-500">{st.date}</div>
+                    <p className="text-sm text-slate-700 leading-relaxed">{st.note}</p>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+        </aside>
       </PlanningFormModal>
     ) : null;
 
@@ -1415,9 +1819,21 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
                       (r) => r.status === 'Perlu Diunggah'
                     ).length;
                     const linkedPpm = ppmFlow?.cases.find((c) => c.id === sub.id);
+                    const linkedPumk = pumkFlow?.cases.find((c) => c.id === sub.id);
                     const needsApplicantEsign = Boolean(
                       linkedPpm?.agreement && !linkedPpm.agreement.applicantSign
                     );
+                    const needsPumkEsign = Boolean(
+                      linkedPumk?.status === 'Akad & Pencairan' &&
+                        linkedPumk.contract &&
+                        !linkedPumk.contract.applicantSign
+                    );
+                    const linkedPumkHealth = linkedPumk ? evaluatePumkLoanHealth(linkedPumk) : null;
+                    const pumkDueInstallments = linkedPumkHealth
+                      ? linkedPumkHealth.installments.filter(
+                          (i) => i.effectiveStatus === 'Jatuh Tempo' || i.effectiveStatus === 'Menunggak'
+                        ).length
+                      : 0;
 
                     return (
                       <tr key={sub.id} className="hover:bg-slate-50/70">
@@ -1428,15 +1844,36 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
                           <div className="font-semibold text-slate-950">{sub.title}</div>
                           <div className="text-slate-500">
                             {sub.type} · {sub.category}
+                            {linkedPumk?.contract?.vaNumber
+                              ? ` · VA ${linkedPumk.contract.vaNumber}`
+                              : ''}
                           </div>
                           {missingCount > 0 && (
                             <div className="mt-0.5 text-amber-800 font-medium">
                               {missingCount} berkas perlu dilengkapi
                             </div>
                           )}
-                          {needsApplicantEsign && (
+                          {(needsApplicantEsign || needsPumkEsign) && (
                             <div className="mt-0.5 text-sky-800 font-medium">
-                              Perjanjian kerja sama menunggu E-Sign Anda
+                              {needsPumkEsign
+                                ? `Akad PUMK (${linkedPumk?.contract?.contractNo}) menunggu E-Sign Anda`
+                                : 'Perjanjian kerja sama menunggu E-Sign Anda'}
+                            </div>
+                          )}
+                          {pumkDueInstallments > 0 && (
+                            <div
+                              className={`mt-0.5 font-medium ${
+                                linkedPumkHealth?.isBermasalah ? 'text-rose-700' : 'text-amber-800'
+                              }`}
+                            >
+                              {linkedPumkHealth?.isBermasalah
+                                ? `${pumkDueInstallments} angsuran VA menunggak (maks. DPD ${linkedPumkHealth.maxDpd} hari)`
+                                : `${pumkDueInstallments} angsuran VA mendekati jatuh tempo`}
+                            </div>
+                          )}
+                          {linkedPumk?.status === 'Ditolak — Pembinaan' && (
+                            <div className="mt-0.5 text-rose-700 font-medium">
+                              Diarahkan pembinaan — tersedia pengajuan ulang di Detail
                             </div>
                           )}
                         </td>
@@ -1451,8 +1888,10 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
                             const approvedAmt =
                               sub.selectionResult?.approvedAmount ||
                               linkedPpm?.assessment?.approvedAmount ||
+                              linkedPumk?.contract?.principalAmount ||
+                              linkedPumk?.committeeDecision?.approvedPlafon ||
                               0;
-                            if (sub.status === 'Ditolak') {
+                            if (sub.status === 'Ditolak' || sub.status === 'Ditolak — Pembinaan') {
                               return (
                                 <div className="text-xs font-medium text-rose-600 mt-0.5">
                                   Ditolak
@@ -1482,7 +1921,7 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
                             type="button"
                             onClick={() => {
                               setSelectedSubmissionId(sub.id);
-                              setDetailModalTab(linkedPpm?.agreement ? 'perjanjian' : 'tahapan');
+                              setDetailModalTab(linkedPpm?.agreement ? 'perjanjian' : 'data');
                               updateUrlParams({ tab: 'status', id: sub.id });
                               setActionBanner(null);
                             }}
@@ -1501,6 +1940,15 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
         )}
 
         {activeSubmissionModal}
+        <PumkCaseDetailModal
+          pumkCase={activePumkCase}
+          session={session}
+          onClose={() => {
+            setSelectedSubmissionId(null);
+            updateUrlParams({ tab: 'status', id: null });
+          }}
+          onFlowUpdated={setPumkFlow}
+        />
       </div>
     );
   };
@@ -1857,6 +2305,9 @@ export const ApplicantPortalPage: React.FC<ApplicantPortalPageProps> = ({
               partnerName={session.name}
               defaultRegion={session.regionOrUnit}
               openPpmPrograms={openPpmPrograms}
+              session={session}
+              initialType={typeFilter === 'Pendanaan UMKM' ? 'Pendanaan UMKM' : undefined}
+              onPumkFlowUpdated={setPumkFlow}
               onSubmitCreated={handleSubmissionCreated}
               onPpmCaseCreated={handlePpmCaseCreated}
               onGoToStatusTable={() => {

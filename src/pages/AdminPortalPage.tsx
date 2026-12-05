@@ -22,15 +22,18 @@ import {
 } from 'lucide-react';
 import { ActiveSession } from '../lib/auth';
 import { fetchPpmFlow } from '../lib/ppmApi';
+import { evaluatePumkLoanHealth, fetchPumkFlow } from '../lib/pumkApi';
 import { loadAllAdminSnapshots } from '../lib/snapshots';
 import { getUrlParam, updateUrlParams } from '../lib/urlState';
 import { ADMIN_MENUS, ADMIN_NAV_GROUPS } from '../data/adminNavigation';
 import { AdminMenuId, AllAdminSnapshots } from '../types/admin';
 import { PpmFlowSnapshot } from '../types/ppm';
+import { PumkFlowSnapshot } from '../types/pumk';
 import { BrandMark } from '../components/BrandMark';
 import { DashboardDrillDownTarget, DashboardPanel } from '../components/admin/DashboardPanel';
 import { ModuleWorkspace } from '../components/admin/ModuleWorkspace';
 import { AdminPpmWorkspace } from '../components/admin/AdminPpmWorkspace';
+import { AdminPumkWorkspace } from '../components/admin/AdminPumkWorkspace';
 import { AdminPlanningWorkspace } from '../components/admin/AdminPlanningWorkspace';
 import {
   AdminPlanningStagesPanel,
@@ -59,11 +62,55 @@ const MENU_ICONS: Record<AdminMenuId, React.ComponentType<{ className?: string }
   administrasi: Settings
 };
 
+function getAllowedDashboardSubmodules(roleLabel: string): string[] {
+  const r = roleLabel.toLowerCase();
+  if (r.includes('super admin')) return ['eksekutif', 'manajerial', 'operasional'];
+  if (r.includes('direksi')) return ['eksekutif'];
+  if (r.includes('kepala divisi') || r.includes('kadiv')) return ['eksekutif', 'manajerial'];
+  if (r.includes('komite') || r.includes('kabid')) return ['manajerial'];
+  if (r.includes('verifikator pumk') || r.includes('admin / verifikator')) return ['operasional'];
+  if (
+    r.includes('perencanaan') ||
+    r.includes('implementasi') ||
+    r.includes('analis') ||
+    r.includes('pumk')
+  ) {
+    return ['manajerial', 'operasional'];
+  }
+  if (
+    r.includes('reviewer') ||
+    r.includes('verifikasi') ||
+    r.includes('lapangan') ||
+    r.includes('monev')
+  ) {
+    return ['operasional'];
+  }
+  return ['operasional'];
+}
+
+function roleDefaultPumkSub(roleLabel: string): string {
+  const r = roleLabel.toLowerCase();
+  if (r.includes('analis') || r.includes('komite') || r.includes('kadiv') || r.includes('direksi')) {
+    return 'analisis-5c';
+  }
+  return 'pengajuan';
+}
+
 export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
   session,
   onNavigateHome,
   onLogout
 }) => {
+  const allowedDashboardSubs = useMemo(
+    () => getAllowedDashboardSubmodules(session.roleLabel),
+    [session.roleLabel]
+  );
+
+  const getMenuSubmodules = (menu: (typeof ADMIN_MENUS)[number]) =>
+    menu.id === 'dashboard'
+      ? menu.submodules.filter((s) => allowedDashboardSubs.includes(s.id))
+      : menu.submodules;
+
   const [activeMenuId, setActiveMenuId] = useState<AdminMenuId>(() => {
     const fromUrl = getUrlParam('menu');
     const matched = ADMIN_MENUS.find((m) => m.id === fromUrl);
@@ -72,43 +119,57 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
   const [activeSubmoduleId, setActiveSubmoduleId] = useState<string>(() => {
     const menuFromUrl = getUrlParam('menu');
     const matchedMenu = ADMIN_MENUS.find((m) => m.id === menuFromUrl) || ADMIN_MENUS[0];
+    const allowedSubs = getMenuSubmodules(matchedMenu);
     const subFromUrl = getUrlParam('sub');
-    if (subFromUrl && matchedMenu.submodules.some((s) => s.id === subFromUrl)) {
+    if (subFromUrl && allowedSubs.some((s) => s.id === subFromUrl)) {
       return subFromUrl;
     }
-    return matchedMenu.submodules[0].id;
+    return allowedSubs[0]?.id || matchedMenu.submodules[0].id;
   });
 
   useEffect(() => {
     const onPopState = () => {
       const menuFromUrl = getUrlParam('menu');
       const matchedMenu = ADMIN_MENUS.find((m) => m.id === menuFromUrl) || ADMIN_MENUS[0];
+      const allowedSubs = getMenuSubmodules(matchedMenu);
       const subFromUrl = getUrlParam('sub');
       const nextSub =
-        subFromUrl && matchedMenu.submodules.some((s) => s.id === subFromUrl)
+        subFromUrl && allowedSubs.some((s) => s.id === subFromUrl)
           ? subFromUrl
-          : matchedMenu.submodules[0].id;
+          : allowedSubs[0]?.id || matchedMenu.submodules[0].id;
       setActiveMenuId(matchedMenu.id);
       setActiveSubmoduleId(nextSub);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [allowedDashboardSubs]);
+
+  useEffect(() => {
+    if (activeMenuId === 'dashboard' && !allowedDashboardSubs.includes(activeSubmoduleId)) {
+      const fallback = allowedDashboardSubs[0] || 'operasional';
+      setActiveSubmoduleId(fallback);
+      updateUrlParams({ menu: 'dashboard', sub: fallback });
+    }
+  }, [activeMenuId, activeSubmoduleId, allowedDashboardSubs]);
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [snapshots, setSnapshots] = useState<AllAdminSnapshots | null>(null);
   const [ppmFlow, setPpmFlow] = useState<PpmFlowSnapshot | null>(null);
+  const [pumkFlow, setPumkFlow] = useState<PumkFlowSnapshot | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [openNewProgramSignal, setOpenNewProgramSignal] = useState(0);
 
   const fetchSnapshots = async () => {
     setIsRefreshing(true);
     try {
-      const [data, flowData] = await Promise.all([
+      const [data, flowData, pumkData] = await Promise.all([
         loadAllAdminSnapshots(),
-        fetchPpmFlow().catch(() => null)
+        fetchPpmFlow().catch(() => null),
+        fetchPumkFlow().catch(() => null)
       ]);
       setSnapshots(data);
       if (flowData) setPpmFlow(flowData);
+      if (pumkData) setPumkFlow(pumkData);
     } finally {
       setIsRefreshing(false);
     }
@@ -187,6 +248,15 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
           )
         );
 
+      const isLpjInProcess =
+        c.status === 'Evaluasi & LPJ' &&
+        Boolean(c.lpj) &&
+        c.lpj?.verificationStatus !== 'Perlu Revisi';
+      const lpjStep2Done = c.lpj?.verificationStatus === 'Terverifikasi';
+      const lpjStep3Done = Boolean(c.evaluation?.fieldVerifiedBy);
+      const lpjStep4Done = Boolean(c.lpj?.kadivReviewedBy);
+      const lpjStep5Done = Boolean(c.evaluation?.evaluatedBy);
+
       if (isSuperAdmin) {
         return (
           c.status === 'Pengajuan Masuk' ||
@@ -199,7 +269,7 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
           c.status === 'Persetujuan Direksi' ||
           c.status === 'Menunggu Persetujuan' ||
           c.status === 'Proses Pencairan & SPK' ||
-          c.status === 'Evaluasi & LPJ' ||
+          (isLpjInProcess && (!lpjStep2Done || !lpjStep3Done || !lpjStep4Done || !lpjStep5Done)) ||
           waitingDireksiSign ||
           readyTermin1 ||
           waitingNextTrancheVerification ||
@@ -213,7 +283,7 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
           c.status === 'Pemeriksaan Administrasi' ||
           c.status === 'Pemeriksaan Berkas' ||
           c.status === 'Proses Pencairan & SPK' ||
-          c.status === 'Evaluasi & LPJ' ||
+          (isLpjInProcess && !lpjStep2Done) ||
           readyTermin1 ||
           waitingNextTrancheVerification ||
           hasPendingProgressReview ||
@@ -221,14 +291,18 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
         );
       }
       if (isReviewer) {
-        return c.status === 'Scoring Proposal' || c.status === 'Penilaian Implementasi';
+        return (
+          c.status === 'Scoring Proposal' ||
+          c.status === 'Penilaian Implementasi' ||
+          (isLpjInProcess && lpjStep2Done && lpjStep3Done && lpjStep4Done && !lpjStep5Done)
+        );
       }
       if (isKadiv) {
         return (
           c.status === 'Review Kepala Divisi' ||
           c.status === 'Persetujuan Direksi' ||
           c.status === 'Menunggu Persetujuan' ||
-          (c.status === 'Evaluasi & LPJ' && Boolean(c.lpj) && !c.lpj?.kadivReviewedBy)
+          (isLpjInProcess && !lpjStep4Done)
         );
       }
       if (isDireksi) {
@@ -242,15 +316,89 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
         return c.status === 'Keputusan Komite' || c.status === 'Layak Bersyarat';
       }
       if (isPerencanaan) {
-        return c.status === 'Evaluasi & LPJ';
+        return isLpjInProcess && lpjStep2Done && lpjStep3Done && lpjStep4Done && !lpjStep5Done;
       }
       return false;
     }).length;
   }, [ppmFlow, session.roleLabel]);
 
+  const pendingPumkBySub = useMemo(() => {
+    const cases = pumkFlow?.cases || [];
+    const r = session.roleLabel.toLowerCase();
+    const isSuperAdmin = r.includes('super admin');
+    const isVerifikator = r.includes('verifikator pumk') || r.includes('admin / verifikator');
+    const isAnalis = r.includes('analis pembiayaan pumk') || r.includes('analis');
+    const isKomite = r.includes('komite');
+    const isKadivOrDireksi = r.includes('kepala divisi') || r.includes('direksi');
+
+    let pengajuan = 0;
+    let analisis = 0;
+    let pinjaman = 0;
+
+    cases.forEach((c) => {
+      const waitingCompanySign =
+        c.status === 'Akad & Pencairan' && Boolean(c.contract) && !c.contract?.companySign;
+      const readyDisburse =
+        c.status === 'Akad & Pencairan' &&
+        Boolean(c.contract?.applicantSign && c.contract?.companySign);
+      const loanHealth = evaluatePumkLoanHealth(c);
+
+      const needPengajuan = (isSuperAdmin || isVerifikator) && c.status === 'Pengajuan Masuk';
+      const needAnalisis =
+        (isSuperAdmin &&
+          (c.status === 'Analisis 5C' ||
+            c.status === 'Rekomendasi PUMK' ||
+            c.status === 'Komite Pendanaan')) ||
+        (isAnalis && (c.status === 'Analisis 5C' || c.status === 'Rekomendasi PUMK')) ||
+        ((isKomite || isKadivOrDireksi) && c.status === 'Komite Pendanaan');
+      const needPinjaman =
+        (isSuperAdmin &&
+          (c.status === 'Akad & Pencairan' ||
+            c.status === 'Dalam Penanganan / Restrukturisasi' ||
+            c.status === 'Lunas — Evaluasi Kelanjutan' ||
+            Boolean(c.pendingRestructure) ||
+            loanHealth.isBermasalah)) ||
+        (isVerifikator &&
+          ((c.status === 'Akad & Pencairan' && !c.contract) || readyDisburse)) ||
+        (isAnalis &&
+          (c.status === 'Dalam Penanganan / Restrukturisasi' ||
+            c.status === 'Lunas — Evaluasi Kelanjutan' ||
+            loanHealth.isBermasalah)) ||
+        (isKomite && Boolean(c.pendingRestructure)) ||
+        (isKadivOrDireksi && (waitingCompanySign || Boolean(c.pendingRestructure)));
+
+      if (needPengajuan) pengajuan += 1;
+      if (needAnalisis) analisis += 1;
+      if (needPinjaman) pinjaman += 1;
+    });
+
+    return {
+      total: pengajuan + analisis + pinjaman,
+      pengajuan,
+      'analisis-5c': analisis,
+      pinjaman
+    };
+  }, [pumkFlow, session.roleLabel]);
+
+  const pendingPumkCount = pendingPumkBySub.total;
+
+  useEffect(() => {
+    if (
+      activeMenuId === 'pumk' &&
+      pendingPumkCount > 0 &&
+      activeSubmoduleId !== 'pengajuan' &&
+      !getUrlParam('sub')
+    ) {
+      setActiveSubmoduleId('pengajuan');
+    }
+  }, [activeMenuId, pendingPumkCount, activeSubmoduleId]);
+
   const currentMenu = ADMIN_MENUS.find((m) => m.id === activeMenuId) || ADMIN_MENUS[0];
+  const currentMenuSubmodules = getMenuSubmodules(currentMenu);
   const currentSubmodule =
-    currentMenu.submodules.find((s) => s.id === activeSubmoduleId) || currentMenu.submodules[0];
+    currentMenuSubmodules.find((s) => s.id === activeSubmoduleId) ||
+    currentMenuSubmodules[0] ||
+    currentMenu.submodules[0];
 
   const handleSelectMenu = (
     menuId: AdminMenuId,
@@ -258,15 +406,20 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
     drillTarget?: DashboardDrillDownTarget
   ) => {
     const target = ADMIN_MENUS.find((m) => m.id === menuId) || ADMIN_MENUS[0];
+    const targetSubmodules = getMenuSubmodules(target);
     setActiveMenuId(target.id);
     const nextSub =
-      submoduleId && target.submodules.some((s) => s.id === submoduleId)
+      submoduleId && targetSubmodules.some((s) => s.id === submoduleId)
         ? submoduleId
         : target.id === 'perencanaan' && pendingPlanningCount > 0
         ? 'program'
         : target.id === 'implementasi' && pendingImplementationCount > 0
         ? 'ppm'
-        : target.submodules[0].id;
+        : target.id === 'pumk' && pendingPumkCount > 0
+        ? 'pengajuan'
+        : target.id === 'pumk' && targetSubmodules.some((s) => s.id === roleDefaultPumkSub(session.roleLabel))
+        ? roleDefaultPumkSub(session.roleLabel)
+        : targetSubmodules[0]?.id || target.submodules[0].id;
     setActiveSubmoduleId(nextSub);
     updateUrlParams({
       menu: target.id,
@@ -315,6 +468,11 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
                   {item.id === 'implementasi' && pendingImplementationCount > 0 && (
                     <span className="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-sm font-bold leading-none flex-shrink-0">
                       {pendingImplementationCount}
+                    </span>
+                  )}
+                  {item.id === 'pumk' && pendingPumkCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-sm font-bold leading-none flex-shrink-0">
+                      {pendingPumkCount}
                     </span>
                   )}
                 </button>
@@ -444,14 +602,14 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
              
             </div>
 
-            {/* Horizontal Submodule Tabs (shown whenever menu has >1 submodule, or single clean label) */}
-            {currentMenu.submodules.length > 1 && (
+            {/* Horizontal Submodule Tabs (shown whenever menu has >1 visible submodule) */}
+            {currentMenuSubmodules.length > 1 && (
               <div
                 role="tablist"
                 aria-label={`Submodul ${currentMenu.label}`}
                 className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3"
               >
-                {currentMenu.submodules.map((sub) => {
+                {currentMenuSubmodules.map((sub) => {
                   const active = sub.id === currentSubmodule.id;
                   return (
                     <button
@@ -490,6 +648,17 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
                             }`}
                           >
                             {pendingImplementationCount}
+                          </span>
+                        )}
+                      {currentMenu.id === 'pumk' &&
+                        sub.id === 'pengajuan' &&
+                        pendingPumkCount > 0 && (
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-sm font-bold leading-none ${
+                              active ? 'bg-amber-400 text-slate-950' : 'bg-amber-500 text-slate-950'
+                            }`}
+                          >
+                            {pendingPumkCount}
                           </span>
                         )}
                     </button>
@@ -541,6 +710,13 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
               approverName={session.name}
               userRole={session.roleLabel}
               onFlowChanged={setPpmFlow}
+            />
+          ) : currentMenu.id === 'pumk' ? (
+            <AdminPumkWorkspace
+              submoduleId={currentSubmodule.id}
+              userRole={session.roleLabel}
+              userName={session.name}
+              onFlowChanged={setPumkFlow}
             />
           ) : (
             <ModuleWorkspace

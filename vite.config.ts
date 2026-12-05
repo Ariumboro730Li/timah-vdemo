@@ -15,7 +15,8 @@ const DOMAIN_SNAPSHOTS = new Set([
   'monev',
   'governance',
   'pemohon',
-  'ppm_flow'
+  'ppm_flow',
+  'pumk_flow'
 ]);
 
 interface SnapshotPemohon {

@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CheckCircle2, FileText, Trash2, Upload } from 'lucide-react';
-import { OPERATIONAL_REGIONS } from '../../lib/auth';
+import { ActiveSession, OPERATIONAL_REGIONS } from '../../lib/auth';
 import { uploadPemohonDocument } from '../../lib/pemohonApi';
 import { formatRupiahFull } from '../admin/AdminPrimitives';
 import {
@@ -13,13 +13,19 @@ import {
 } from '../RupiahInput';
 import { PemohonSubmission, SubmissionDocument, SubmissionType } from '../../types/pemohon';
 import { PpmCase, PpmProgramPlan } from '../../types/ppm';
+import { PumkFlowSnapshot } from '../../types/pumk';
+import { PlanningFormModal } from '../admin/AdminPlanningStagesPanel';
 import { PpmProposalForm } from './PpmProposalForm';
+import { PumkSubmissionForm } from './PumkApplicantSection';
 
 interface SubmissionFormSectionProps {
   ownerUsername: string;
   partnerName: string;
   defaultRegion: string;
   openPpmPrograms: PpmProgramPlan[];
+  session?: ActiveSession;
+  initialType?: SubmissionType;
+  onPumkFlowUpdated?: (next: PumkFlowSnapshot) => void;
   onSubmitCreated: (submission: PemohonSubmission) => Promise<void>;
   onPpmCaseCreated: (ppmCase: PpmCase) => Promise<void>;
   onGoToStatusTable?: () => void;
@@ -90,11 +96,17 @@ export const SubmissionFormSection: React.FC<SubmissionFormSectionProps> = ({
   partnerName,
   defaultRegion,
   openPpmPrograms,
+  session,
+  initialType,
+  onPumkFlowUpdated,
   onSubmitCreated,
   onPpmCaseCreated,
   onGoToStatusTable
 }) => {
-  const [selectedType, setSelectedType] = useState<SubmissionType>('Program PPM');
+  const [selectedType, setSelectedType] = useState<SubmissionType>(initialType || 'Program PPM');
+  useEffect(() => {
+    if (initialType) setSelectedType(initialType);
+  }, [initialType]);
   const activeMeta = TYPE_OPTIONS.find((item) => item.type === selectedType) || TYPE_OPTIONS[0];
   const [selectedProgramId, setSelectedProgramId] = useState<string>(openPpmPrograms[0]?.id || '');
   const activeProgram =
@@ -122,7 +134,12 @@ export const SubmissionFormSection: React.FC<SubmissionFormSectionProps> = ({
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [createdTicket, setCreatedTicket] = useState<string | null>(null);
+  const [pendingSubmission, setPendingSubmission] = useState<PemohonSubmission | null>(null);
+  const [submittedSuccess, setSubmittedSuccess] = useState<{
+    ticketNo: string;
+    title: string;
+    status: string;
+  } | null>(null);
 
   const handleSelectType = (nextType: SubmissionType) => {
     setSelectedType(nextType);
@@ -162,10 +179,9 @@ export const SubmissionFormSection: React.FC<SubmissionFormSectionProps> = ({
     setDocuments((prev) => prev.filter((doc) => doc.id !== id));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-    setCreatedTicket(null);
 
     const amountNum = parseRupiahInput(requestedAmount);
     const beneficiaryNum = parseIntegerInput(beneficiaryCount) || 1;
@@ -294,51 +310,20 @@ export const SubmissionFormSection: React.FC<SubmissionFormSectionProps> = ({
       lpjReport: null
     };
 
+    setPendingSubmission(newSubmission);
+  };
+
+  const handleConfirmSubmit = async () => {
+    if (!pendingSubmission) return;
     setSubmitting(true);
+    setErrorMessage(null);
     try {
-      if (selectedType === 'Program PPM') {
-        const chosenProgram = activeProgram;
-        const newPpmCase: PpmCase = {
-          id: `ppm-case-${Date.now()}`,
-          ticketNo,
-          programId: chosenProgram?.id || 'prg-ppm-custom',
-          programTitle: chosenProgram?.title || 'Program PPM Pemberdayaan Masyarakat',
-          ownerUsername,
-          partnerName,
-          assignmentMode: 'Pengajuan Pemohon',
-          title: title.trim(),
-          region,
-          locationDetail: locationDetail.trim(),
-          requestedAmount: amountNum,
-          beneficiaryCount: beneficiaryNum,
-          summary: summary.trim(),
-          submittedAt: todayDate,
-          stage: 3,
-          status: 'Verifikasi & Survei',
-          reviewerNote:
-            'Proposal Program PPM Anda sudah masuk ke PT Timah Tbk untuk tahap Verifikasi Kelengkapan & Survei Lapangan.',
-          documents,
-          requirements: documents.map((doc, idx) => ({
-            id: `preq-${Date.now()}-${idx}`,
-            name: doc.label,
-            instruction: 'Berkas yang diunggah saat pengajuan Program PPM.',
-            status: 'Menunggu Pemeriksaan',
-            fileName: doc.fileName,
-            url: doc.url,
-            uploadedAt: doc.uploadedAt
-          })),
-          fieldVerification: null,
-          assessment: null,
-          progressReports: [],
-          monitoringVisits: [],
-          lpj: null,
-          evaluation: null
-        };
-        await onPpmCaseCreated(newPpmCase);
-      } else {
-        await onSubmitCreated(newSubmission);
-      }
-      setCreatedTicket(ticketNo);
+      await onSubmitCreated(pendingSubmission);
+      const doneTicket = pendingSubmission.ticketNo;
+      const doneTitle = pendingSubmission.title;
+      const doneStatus = pendingSubmission.status;
+      setPendingSubmission(null);
+      setSubmittedSuccess({ ticketNo: doneTicket, title: doneTitle, status: doneStatus });
       setTitle('');
       setLocationDetail('');
       setRequestedAmount('');
@@ -350,6 +335,7 @@ export const SubmissionFormSection: React.FC<SubmissionFormSectionProps> = ({
       setDocuments([]);
       setDocLabel('Proposal Pengajuan');
     } catch (err) {
+      setPendingSubmission(null);
       setErrorMessage(err instanceof Error ? err.message : 'Gagal mengirim pengajuan.');
     } finally {
       setSubmitting(false);
@@ -403,22 +389,14 @@ export const SubmissionFormSection: React.FC<SubmissionFormSectionProps> = ({
           onPpmCaseCreated={onPpmCaseCreated}
           onGoToStatusTable={onGoToStatusTable}
         />
+      ) : selectedType === 'Pendanaan UMKM' && session ? (
+        <PumkSubmissionForm
+          session={session}
+          onFlowUpdated={(next) => onPumkFlowUpdated?.(next)}
+          onSubmittedSuccess={() => onGoToStatusTable?.()}
+        />
       ) : (
         <>
-          {createdTicket && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 text-emerald-700 flex-shrink-0 mt-0.5" />
-              <div className="text-sm text-emerald-900">
-                <div className="font-semibold">Pengajuan berhasil dikirim</div>
-                <p className="mt-0.5">
-                  Nomor tiket Anda adalah <span className="font-semibold">{createdTicket}</span>.
-                  Anda dapat memantau perkembangannya di menu{' '}
-                  <span className="font-semibold">Status Pengajuan</span>.
-                </p>
-              </div>
-            </div>
-          )}
-
           {errorMessage && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
               {errorMessage}
@@ -701,6 +679,114 @@ export const SubmissionFormSection: React.FC<SubmissionFormSectionProps> = ({
             {submitting ? 'Mengirim Pengajuan...' : 'Kirim Pengajuan'}
           </button>
         </div>
+
+        {/* Popup Konfirmasi Sebelum Kirim */}
+        <PlanningFormModal
+          open={pendingSubmission !== null}
+          title="Konfirmasi Kirim Pengajuan Bantuan"
+          maxWidthClass="max-w-lg"
+          onClose={() => {
+            if (!submitting) setPendingSubmission(null);
+          }}
+        >
+          {pendingSubmission && (
+            <div className="space-y-4 text-sm">
+              <p className="text-slate-700">
+                Pastikan data pengajuan berikut sudah benar sebelum dikirim ke PT Timah Tbk:
+              </p>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+                <div>
+                  <span className="text-slate-500">Jenis &amp; Kategori:</span>{' '}
+                  <strong className="text-slate-950">
+                    {pendingSubmission.type} · {pendingSubmission.category}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">Judul Pengajuan:</span>{' '}
+                  <strong className="text-slate-950">{pendingSubmission.title}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">Wilayah Lokasi:</span>{' '}
+                  <strong className="text-slate-950">
+                    {pendingSubmission.locationDetail}, {pendingSubmission.region}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">Dana Diajukan:</span>{' '}
+                  <strong className="text-slate-950">
+                    {formatRupiahFull(pendingSubmission.requestedAmount)}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-slate-500">Dokumen Terlampir:</span>{' '}
+                  <strong className="text-slate-950">
+                    {pendingSubmission.documents.length} berkas
+                  </strong>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => setPendingSubmission(null)}
+                  className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold cursor-pointer"
+                >
+                  Periksa Ulang
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={handleConfirmSubmit}
+                  className="px-5 py-2 rounded-lg bg-[#0B1F33] hover:bg-[#132F4C] text-white font-semibold cursor-pointer"
+                >
+                  {submitting ? 'Mengirim...' : 'Ya, Kirim Pengajuan'}
+                </button>
+              </div>
+            </div>
+          )}
+        </PlanningFormModal>
+
+        {/* Popup Sukses Setelah Submit */}
+        <PlanningFormModal
+          open={submittedSuccess !== null}
+          title="Pengajuan Bantuan Berhasil Dikirim"
+          maxWidthClass="max-w-md"
+          onClose={() => {
+            setSubmittedSuccess(null);
+            onGoToStatusTable?.();
+          }}
+        >
+          {submittedSuccess && (
+            <div className="space-y-4 text-sm">
+              <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950">
+                <CheckCircle2 className="w-6 h-6 text-emerald-700 flex-shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <div className="font-bold text-base">Pengajuan Anda telah teregistrasi!</div>
+                  <p>
+                    Nomor Tiket:{' '}
+                    <strong className="font-mono">{submittedSuccess.ticketNo}</strong>
+                  </p>
+                  <p className="text-emerald-900">
+                    {submittedSuccess.title} — status saat ini{' '}
+                    <strong>{submittedSuccess.status}</strong>.
+                  </p>
+                </div>
+              </div>
+              <div className="flex justify-end pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSubmittedSuccess(null);
+                    onGoToStatusTable?.();
+                  }}
+                  className="px-5 py-2 rounded-lg bg-[#0B1F33] hover:bg-[#132F4C] text-white font-semibold cursor-pointer"
+                >
+                  Lihat Daftar Pengajuan
+                </button>
+              </div>
+            </div>
+          )}
+        </PlanningFormModal>
       </form>
         </>
       )}

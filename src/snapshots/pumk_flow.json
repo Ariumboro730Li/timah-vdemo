@@ -1,0 +1,924 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-05T15:32:55.015Z",
+  "cases": [
+    {
+      "id": "pumk-case-1796477300705",
+      "regNo": "PUMK-2026-003",
+      "applicantUsername": "pemohon",
+      "applicantName": "Koperasi Nelayan Maju Bersama",
+      "stage": 6,
+      "status": "Graduation (Naik Kelas)",
+      "createdAt": "2026-12-05 20:28 WIB",
+      "updatedAt": "2026-12-05 22:32 WIB",
+      "identity": {
+        "applicantName": "Koperasi Nelayan Maju Bersama",
+        "applicantForm": "Lembaga / Koperasi",
+        "address": "Jl. Pelabuhan Kurau No. 9, Bangka Tengah",
+        "phone": "081278889012",
+        "email": "kop.nelayanmaju@mail.id",
+        "representativeName": "Bambang Hermawan",
+        "representativeIdNo": "1903021208850004",
+        "authorityBasis": "Pemilik / Pengurus Sah Usaha"
+      },
+      "businessProfile": {
+        "businessName": "Unit Cold Storage & Pemasaran Ikan Segar Kurau",
+        "sector": "Koperasi Perikanan & Kelautan",
+        "region": "Kabupaten Bangka Tengah",
+        "businessAddress": "Jl. Pelabuhan Kurau No. 9, Bangka Tengah",
+        "operatingDuration": "2 tahun",
+        "legalForm": "NIB / Badan Usaha Terdaftar",
+        "legalityNo": "AHU-0024511.AH.01.29",
+        "legalityExpiry": "2029-12-31"
+      },
+      "businessCondition": {
+        "productsServices": "Es balok nelayan, ikan tenggiri & kakap segar cold-chain",
+        "capacityVolume": "Kapasitas reguler bulanan",
+        "salesChannelCustomers": "Pasar lokal & mitra reseller regional",
+        "workerCount": 6,
+        "monthlyRevenue": 48000000,
+        "monthlyCost": 31500000,
+        "otherFinancing": "Tidak ada"
+      },
+      "fundingRequest": {
+        "requestedAmount": 50000000,
+        "tenorMonths": 18,
+        "purpose": "Penambahan freezer box industri & modal pengadaan es balok harian",
+        "budgetBreakdown": "Penambahan freezer box industri & modal pengadaan es balok harian",
+        "scheduleNeed": "2026-12-05",
+        "repaymentSource": "Arus kas pendapatan usaha bulanan",
+        "bankName": "Bank Sumsel Babel",
+        "bankAccount": "14409281722",
+        "bankAccountHolder": "Bambang Hermawan"
+      },
+      "declarations": {
+        "dataTruth": true,
+        "surveyConsent": true,
+        "dataProcessingConsent": true,
+        "signedAt": "2026-12-05 20:28 WIB"
+      },
+      "documents": [
+        {
+          "id": "doc-ktp",
+          "label": "Identitas Pemohon / Wakil & Susunan Pengurus",
+          "required": true,
+          "status": "Sesuai",
+          "fileName": "doc-ktp-pumk-2026-003.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "doc-lembaga",
+          "label": "Dokumen Kelompok / Badan Usaha / Surat Keterangan Usaha",
+          "required": true,
+          "status": "Sesuai",
+          "fileName": "doc-lembaga-pumk-2026-003.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "doc-nib",
+          "label": "NIB atau Bukti Legalitas Usaha Lainnya",
+          "required": true,
+          "status": "Sesuai",
+          "fileName": "doc-nib-pumk-2026-003.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "doc-rekening",
+          "label": "Bukti Kepemilikan Rekening Bank Penerima",
+          "required": true,
+          "status": "Sesuai",
+          "fileName": "doc-rekening-pumk-2026-003.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "doc-keuangan",
+          "label": "Catatan Penjualan / Pembukuan Sederhana atau Mutasi Rekening",
+          "required": true,
+          "status": "Sesuai",
+          "fileName": "doc-keuangan-pumk-2026-003.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "doc-rab",
+          "label": "Rincian & Perkiraan Harga / Penawaran Penggunaan Dana",
+          "required": true,
+          "status": "Sesuai",
+          "fileName": "doc-rab-pumk-2026-003.pdf",
+          "uploadedAt": "2026-12-05"
+        }
+      ],
+      "installments": [
+        {
+          "id": "inst-1-1796479195182",
+          "termNumber": 1,
+          "dueDate": "2027-01-04",
+          "principalDue": 3500000,
+          "adminFeeDue": 87500,
+          "totalDue": 3587500,
+          "status": "Lunas",
+          "paidAt": "2026-12-05",
+          "paidAmount": 3587500,
+          "paymentRef": "TRF-VA-003-T1",
+          "verifiedBy": "Rendra Wijaya"
+        },
+        {
+          "id": "inst-2-1796479195182",
+          "termNumber": 2,
+          "dueDate": "2027-02-04",
+          "principalDue": 3500000,
+          "adminFeeDue": 87500,
+          "totalDue": 3587500,
+          "status": "Lunas",
+          "paidAt": "2026-12-05",
+          "paidAmount": 3587500,
+          "paymentRef": "TRF-VA-003-T2",
+          "verifiedBy": "Rendra Wijaya"
+        },
+        {
+          "id": "inst-3-1796479195182",
+          "termNumber": 3,
+          "dueDate": "2027-03-04",
+          "principalDue": 3500000,
+          "adminFeeDue": 87500,
+          "totalDue": 3587500,
+          "status": "Lunas",
+          "paidAt": "2026-12-05",
+          "paidAmount": 3587500,
+          "paymentRef": "TRF-VA-003-T3",
+          "verifiedBy": "Rendra Wijaya"
+        },
+        {
+          "id": "inst-4-1796479195182",
+          "termNumber": 4,
+          "dueDate": "2027-04-04",
+          "principalDue": 3500000,
+          "adminFeeDue": 87500,
+          "totalDue": 3587500,
+          "status": "Lunas",
+          "paidAt": "2026-12-05",
+          "paidAmount": 3587500,
+          "paymentRef": "TRF-VA-003-T4",
+          "verifiedBy": "Rendra Wijaya"
+        },
+        {
+          "id": "inst-5-1796479195182",
+          "termNumber": 5,
+          "dueDate": "2027-05-04",
+          "principalDue": 3500000,
+          "adminFeeDue": 87500,
+          "totalDue": 3587500,
+          "status": "Lunas",
+          "paidAt": "2026-12-05",
+          "paidAmount": 3587500,
+          "paymentRef": "TRF-VA-003-T5",
+          "verifiedBy": "Rendra Wijaya"
+        },
+        {
+          "id": "inst-6-1796479195182",
+          "termNumber": 6,
+          "dueDate": "2027-06-04",
+          "principalDue": 3500000,
+          "adminFeeDue": 87500,
+          "totalDue": 3587500,
+          "status": "Lunas",
+          "paidAt": "2026-12-05",
+          "paidAmount": 3587500,
+          "paymentRef": "VA-45003-T6",
+          "verifiedBy": "Rendra Wijaya"
+        },
+        {
+          "id": "inst-7-1796479195182",
+          "termNumber": 7,
+          "dueDate": "2027-07-04",
+          "principalDue": 3500000,
+          "adminFeeDue": 87500,
+          "totalDue": 3587500,
+          "status": "Lunas",
+          "paidAt": "2026-12-05",
+          "paidAmount": 3587500,
+          "paymentRef": "VA-45003-T7",
+          "verifiedBy": "Rendra Wijaya"
+        },
+        {
+          "id": "inst-8-1796479195182",
+          "termNumber": 8,
+          "dueDate": "2027-08-04",
+          "principalDue": 3500000,
+          "adminFeeDue": 87500,
+          "totalDue": 3587500,
+          "status": "Lunas",
+          "paidAt": "2026-12-05",
+          "paidAmount": 3587500,
+          "paymentRef": "VA-45003-T8",
+          "verifiedBy": "Rendra Wijaya"
+        },
+        {
+          "id": "inst-9-1796479195182",
+          "termNumber": 9,
+          "dueDate": "2027-09-04",
+          "principalDue": 3500000,
+          "adminFeeDue": 87500,
+          "totalDue": 3587500,
+          "status": "Lunas",
+          "reminderSentAt": "2026-12-05 21:43 WIB",
+          "paidAt": "2026-12-05",
+          "paidAmount": 3587500,
+          "paymentRef": "TRF-VA-003-T9",
+          "verifiedBy": "Otomatis Sistem VA"
+        },
+        {
+          "id": "inst-10-1796479195182",
+          "termNumber": 10,
+          "dueDate": "2027-10-04",
+          "principalDue": 3500000,
+          "adminFeeDue": 87500,
+          "totalDue": 3587500,
+          "status": "Lunas",
+          "reminderSentAt": "2026-12-05 21:43 WIB",
+          "paidAt": "2026-12-05",
+          "paidAmount": 3587500,
+          "paymentRef": "TRF-VA-003-T10",
+          "verifiedBy": "Otomatis Sistem VA"
+        }
+      ],
+      "collectibility": "Lancar",
+      "partnerTier": "Siap Bank (KUR)",
+      "coachingLogs": [
+        {
+          "id": "coach-1796483748749",
+          "date": "2026-12-05",
+          "actorName": "Rendra Wijaya",
+          "category": "Akses Pasar",
+          "note": "akses pasar"
+        }
+      ],
+      "collectionLogs": [
+        {
+          "id": "coll-1796483694354",
+          "date": "2026-12-05",
+          "actorName": "Rendra Wijaya",
+          "actionType": "Collection / Penagihan",
+          "note": "test"
+        }
+      ],
+      "history": [
+        {
+          "id": "h-final-1796484775004",
+          "stage": 6,
+          "action": "Penilaian Final: Lulus & Siap Pembiayaan Perbankan",
+          "actorName": "Nadia Kusuma",
+          "actorRole": "Analis Pembiayaan PUMK",
+          "timestamp": "2026-12-05 22:32 WIB",
+          "tone": "emerald",
+          "note": "Seluruh indikator penilaian final terpenuhi (4/4): usaha sudah mandiri, omzet dan kapasitas meningkat, riwayat pembayaran baik, dan siap diarahkan ke pembiayaan perbankan."
+        },
+        {
+          "id": "h-pay-1796483772223",
+          "stage": 6,
+          "action": "Pembayaran VA Angsuran ke-10 Lunas (Pinjaman Lunas Penuh)",
+          "actorName": "Kelompok Nelayan Pesisir Belinyu",
+          "actorRole": "Pemohon · Sistem VA",
+          "timestamp": "2026-12-05 22:16 WIB",
+          "tone": "emerald",
+          "note": "Ref VA: TRF-VA-003-T10. Seluruh angsuran telah lunas dan masuk tahap Evaluasi Kelanjutan (Graduation / Repeat Financing)."
+        },
+        {
+          "id": "h-pay-1796483770196",
+          "stage": 5,
+          "action": "Pembayaran VA Angsuran ke-9 Lunas Otomatis",
+          "actorName": "Kelompok Nelayan Pesisir Belinyu",
+          "actorRole": "Pemohon · Sistem VA",
+          "timestamp": "2026-12-05 22:16 WIB",
+          "tone": "emerald",
+          "note": "Ref VA: TRF-VA-003-T9. Pembayaran terkonfirmasi otomatis melalui Virtual Account."
+        },
+        {
+          "id": "h-coach-1796483748749",
+          "stage": 5,
+          "action": "Akses Pasar Mitra Dicatat",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 22:15 WIB",
+          "tone": "emerald",
+          "note": "akses pasar"
+        },
+        {
+          "id": "h-coll-1796483694354",
+          "stage": 5,
+          "action": "Collection / Kunjungan Lapangan Dicatat",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 22:14 WIB",
+          "tone": "amber",
+          "note": "test"
+        },
+        {
+          "id": "h-rem-1796481798569",
+          "stage": 5,
+          "action": "Pengingat Otomatis VA Angsuran ke-10 Dikirim",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 21:43 WIB",
+          "tone": "sky",
+          "note": "Notifikasi tagihan VA 880190021145003 dikirim ke pemohon."
+        },
+        {
+          "id": "h-rem-1796481792366",
+          "stage": 5,
+          "action": "Pengingat Otomatis VA Angsuran ke-9 Dikirim",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 21:43 WIB",
+          "tone": "sky",
+          "note": "Notifikasi tagihan VA 880190021145003 dikirim ke pemohon."
+        },
+        {
+          "id": "h-paid-1796479686882",
+          "stage": 5,
+          "action": "Angsuran ke-5 Terverifikasi Lunas",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 21:08 WIB",
+          "tone": "emerald"
+        },
+        {
+          "id": "h-paid-1796479685403",
+          "stage": 5,
+          "action": "Angsuran ke-4 Terverifikasi Lunas",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 21:08 WIB",
+          "tone": "emerald"
+        },
+        {
+          "id": "h-paid-1796479684583",
+          "stage": 5,
+          "action": "Angsuran ke-3 Terverifikasi Lunas",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 21:08 WIB",
+          "tone": "emerald"
+        },
+        {
+          "id": "h-paid-1796479683608",
+          "stage": 5,
+          "action": "Angsuran ke-2 Terverifikasi Lunas",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 21:08 WIB",
+          "tone": "emerald"
+        },
+        {
+          "id": "h-pay-1796479678908",
+          "stage": 5,
+          "action": "Konfirmasi Transfer VA Angsuran ke-5",
+          "actorName": "Kelompok Nelayan Pesisir Belinyu",
+          "actorRole": "Pemohon",
+          "timestamp": "2026-12-05 21:07 WIB",
+          "tone": "amber",
+          "note": "Ref transfer: TRF-VA-003-T5. Menunggu verifikasi Admin / Verifikator PUMK."
+        },
+        {
+          "id": "h-pay-1796479677702",
+          "stage": 5,
+          "action": "Konfirmasi Transfer VA Angsuran ke-4",
+          "actorName": "Kelompok Nelayan Pesisir Belinyu",
+          "actorRole": "Pemohon",
+          "timestamp": "2026-12-05 21:07 WIB",
+          "tone": "amber",
+          "note": "Ref transfer: TRF-VA-003-T4. Menunggu verifikasi Admin / Verifikator PUMK."
+        },
+        {
+          "id": "h-pay-1796479676320",
+          "stage": 5,
+          "action": "Konfirmasi Transfer VA Angsuran ke-3",
+          "actorName": "Kelompok Nelayan Pesisir Belinyu",
+          "actorRole": "Pemohon",
+          "timestamp": "2026-12-05 21:07 WIB",
+          "tone": "amber",
+          "note": "Ref transfer: TRF-VA-003-T3. Menunggu verifikasi Admin / Verifikator PUMK."
+        },
+        {
+          "id": "h-pay-1796479674529",
+          "stage": 5,
+          "action": "Konfirmasi Transfer VA Angsuran ke-2",
+          "actorName": "Kelompok Nelayan Pesisir Belinyu",
+          "actorRole": "Pemohon",
+          "timestamp": "2026-12-05 21:07 WIB",
+          "tone": "amber",
+          "note": "Ref transfer: TRF-VA-003-T2. Menunggu verifikasi Admin / Verifikator PUMK."
+        },
+        {
+          "id": "h-paid-1796479663614",
+          "stage": 5,
+          "action": "Angsuran ke-8 Terverifikasi Lunas",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 21:07 WIB",
+          "tone": "emerald"
+        },
+        {
+          "id": "h-paid-1796479662633",
+          "stage": 5,
+          "action": "Angsuran ke-7 Terverifikasi Lunas",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 21:07 WIB",
+          "tone": "emerald"
+        },
+        {
+          "id": "h-paid-1796479660945",
+          "stage": 5,
+          "action": "Angsuran ke-6 Terverifikasi Lunas",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 21:07 WIB",
+          "tone": "emerald"
+        },
+        {
+          "id": "h-ovd-1796479645235",
+          "stage": 5,
+          "action": "Early Warning: Angsuran ke-8 Menunggak",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 21:07 WIB",
+          "tone": "rose",
+          "note": "Kolektibilitas berubah menjadi Macet. Memerlukan collection workflow atau restrukturisasi."
+        },
+        {
+          "id": "h-ovd-1796479644430",
+          "stage": 5,
+          "action": "Early Warning: Angsuran ke-7 Menunggak",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 21:07 WIB",
+          "tone": "rose",
+          "note": "Kolektibilitas berubah menjadi Diragukan. Memerlukan collection workflow atau restrukturisasi."
+        },
+        {
+          "id": "h-ovd-1796479641966",
+          "stage": 5,
+          "action": "Early Warning: Angsuran ke-6 Menunggak",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 21:07 WIB",
+          "tone": "rose",
+          "note": "Kolektibilitas berubah menjadi Dalam Perhatian Khusus. Memerlukan collection workflow atau restrukturisasi."
+        },
+        {
+          "id": "h-paid-1796479598725",
+          "stage": 5,
+          "action": "Angsuran ke-1 Terverifikasi Lunas",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 21:06 WIB",
+          "tone": "emerald"
+        },
+        {
+          "id": "h-pay-1796479581747",
+          "stage": 5,
+          "action": "Konfirmasi Transfer VA Angsuran ke-1",
+          "actorName": "Kelompok Nelayan Pesisir Belinyu",
+          "actorRole": "Pemohon",
+          "timestamp": "2026-12-05 21:06 WIB",
+          "tone": "amber",
+          "note": "Ref transfer: TRF-VA-003-T1. Menunggu verifikasi Admin / Verifikator PUMK."
+        },
+        {
+          "id": "h-disb-1796479195193",
+          "stage": 5,
+          "action": "Pencairan Dana Akad & Aktivasi Jadwal Angsuran VA",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 20:59 WIB",
+          "tone": "emerald",
+          "note": "Dicairkan Rp 35.000.000 (Ref: TRF-VA-PUMK-2026003). 10 termin angsuran VA aktif."
+        },
+        {
+          "id": "h-esgn-1796478652689",
+          "stage": 4,
+          "action": "E-Sign Akad PT Timah Tbk Selesai",
+          "actorName": "Ir. Rahmat Hidayat",
+          "actorRole": "Direksi / Komite",
+          "timestamp": "2026-12-05 20:50 WIB",
+          "tone": "emerald"
+        },
+        {
+          "id": "h-esgn-pmh-1796478623784",
+          "stage": 4,
+          "action": "E-Sign Akad oleh Pemohon Selesai",
+          "actorName": "Kelompok Nelayan Pesisir Belinyu",
+          "actorRole": "Pemohon",
+          "timestamp": "2026-12-05 20:50 WIB",
+          "tone": "emerald"
+        },
+        {
+          "id": "h-akd-1796477871476",
+          "stage": 4,
+          "action": "Akad & Virtual Account Diterbitkan",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 20:37 WIB",
+          "tone": "sky",
+          "note": "No Akad AKD-PUMK-2026-003 · VA 880190021145003 · Menunggu E-Sign Pemohon & Pimpinan PT Timah Tbk."
+        },
+        {
+          "id": "h-com-1796477824859",
+          "stage": 4,
+          "action": "Keputusan Komite Pendanaan — Setuju",
+          "actorName": "Drs. Agus Setiawan",
+          "actorRole": "Komite Seleksi",
+          "timestamp": "2026-12-05 20:37 WIB",
+          "tone": "emerald",
+          "note": "Plafon disetujui Rp 35.000.000 (10 bulan)."
+        },
+        {
+          "id": "h-rec-1796477772510",
+          "stage": 3,
+          "action": "Rekomendasi Bidang PUMK Diajukan ke Komite Pendanaan",
+          "actorName": "Nadia Kusuma",
+          "actorRole": "Analis Pembiayaan PUMK",
+          "timestamp": "2026-12-05 20:36 WIB",
+          "tone": "sky",
+          "note": "Direkomendasikan · Plafon Rp 35.000.000 (10 bln)."
+        },
+        {
+          "id": "h-surv-1796477698100",
+          "stage": 2,
+          "action": "Survei Lapangan Geotag Selesai (Layak)",
+          "actorName": "Rizal Pratama",
+          "actorRole": "Petugas Lapangan",
+          "timestamp": "2026-12-05 20:34 WIB",
+          "tone": "emerald",
+          "note": "BA-SURVEI-PUMK/2026003 · Geotag (-1.5318, 105.7445) · Omzet observasi Rp 48.000.000."
+        },
+        {
+          "id": "h-5c-1796477645077",
+          "stage": 2,
+          "action": "Analisis 5C Selesai & Penugasan Survei Lapangan",
+          "actorName": "Nadia Kusuma",
+          "actorRole": "Analis Pembiayaan PUMK",
+          "timestamp": "2026-12-05 20:34 WIB",
+          "tone": "sky",
+          "note": "Credit score 81.9/100 · Estimasi plafon Rp 50.000.000 · Menunggu survei geotag Petugas Lapangan."
+        },
+        {
+          "id": "h-adm-1796477335672",
+          "stage": 1,
+          "action": "Pemeriksaan Awal — Lolos Administrasi",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 20:28 WIB",
+          "tone": "emerald"
+        },
+        {
+          "id": "h-new-1796477300705",
+          "stage": 1,
+          "action": "Pengajuan Pendanaan PUMK Didaftarkan",
+          "actorName": "Rendra Wijaya",
+          "actorRole": "Admin / Verifikator PUMK",
+          "timestamp": "2026-12-05 20:28 WIB",
+          "tone": "slate",
+          "note": "Pengajuan PUMK-2026-003 plafon Rp 50.000.000 (18 bulan)."
+        }
+      ],
+      "adminVerification": {
+        "verifiedBy": "Rendra Wijaya",
+        "verifiedAt": "2026-12-05 20:28 WIB",
+        "decision": "Lolos Administrasi",
+        "missingItems": [],
+        "note": "Seluruh data & dokumen awal lengkap dan sesuai."
+      },
+      "fiveC": {
+        "analystName": "Nadia Kusuma",
+        "analyzedAt": "2026-12-05 20:34 WIB",
+        "character": 84,
+        "capacity": 85,
+        "capital": 78,
+        "condition": 82,
+        "collateral": 76,
+        "creditScore": 81.9,
+        "estimatedMonthlyNetIncome": 16500000,
+        "estimatedMonthlyInstallment": 2902778,
+        "dsrPct": 17.6,
+        "preliminaryPlafon": 50000000,
+        "note": "Skor 5C 81.9/100 dengan DSR 17.6%. Dilanjutkan survei lapangan."
+      },
+      "fieldSurvey": {
+        "officerName": "Rizal Pratama",
+        "surveyedAt": "2026-12-05 20:34 WIB",
+        "baSurveyNo": "BA-SURVEI-PUMK/2026003",
+        "geotagLat": "-1.5318",
+        "geotagLng": "105.7445",
+        "geotagAddress": "Jl. Pelabuhan Kurau No. 9, Bangka Tengah",
+        "businessExistsMatch": true,
+        "observedMonthlyRevenue": 48000000,
+        "conditionSummary": "Lokasi usaha Unit Cold Storage & Pemasaran Ikan Segar Kurau aktif beroperasi di Jl. Pelabuhan Kurau No. 9, Bangka Tengah. Peralatan, stok bahan baku, dan tenaga kerja (6 orang) sesuai data pengajuan.",
+        "recommendation": "Layak",
+        "photoName": "santa-fe.jpg",
+        "photoUrl": "/api/uploads/1796477696720-santa-fe.jpg",
+        "note": "Kondisi usaha nyata cocok dengan formulir pengajuan dan siap ekspansi."
+      },
+      "pumkRecommendation": {
+        "preparedBy": "Nadia Kusuma",
+        "preparedAt": "2026-12-05 20:36 WIB",
+        "recommendedPlafon": 35000000,
+        "recommendedTenorMonths": 10,
+        "adminFeeRatePct": 3,
+        "recommendation": "Direkomendasikan",
+        "summary": "Direkomendasikan: Plafon Rp 35.000.000 · Tenor 10 bulan · Jasa admin 3%/tahun."
+      },
+      "committeeDecision": {
+        "decidedBy": "Drs. Agus Setiawan",
+        "decidedRole": "Komite Seleksi",
+        "decidedAt": "2026-12-05 20:37 WIB",
+        "decision": "Setuju",
+        "approvedPlafon": 35000000,
+        "approvedTenorMonths": 10,
+        "adminFeeRatePct": 3,
+        "note": "Pendanaan disetujui sebesar Rp 35.000.000 untuk 10 bulan."
+      },
+      "contract": {
+        "contractNo": "AKD-PUMK-2026-003",
+        "vaNumber": "880190021145003",
+        "createdAt": "2026-12-05 20:37 WIB",
+        "principalAmount": 35000000,
+        "tenorMonths": 10,
+        "adminFeeRatePct": 3,
+        "monthlyInstallment": 3587500,
+        "applicantSign": {
+          "name": "Kelompok Nelayan Pesisir Belinyu",
+          "signedAt": "2026-12-05 20:50 WIB"
+        },
+        "companySign": {
+          "name": "Ir. Rahmat Hidayat",
+          "role": "Direksi / Komite",
+          "signedAt": "2026-12-05 20:50 WIB"
+        },
+        "disbursedAt": "2026-12-05",
+        "disbursedBy": "Rendra Wijaya",
+        "disbursementRef": "TRF-VA-PUMK-2026003",
+        "disbursedAmount": 35000000
+      },
+      "graduation": {
+        "decidedBy": "Nadia Kusuma",
+        "decidedAt": "2026-12-05 22:32 WIB",
+        "outcome": "Graduation (Naik Kelas)",
+        "newTier": "Siap Bank (KUR)",
+        "finalAssessment": {
+          "businessIndependent": true,
+          "revenueCapacityGrew": true,
+          "goodPaymentHistory": true,
+          "readyForBankFinancing": true
+        },
+        "note": "Seluruh indikator penilaian final terpenuhi (4/4): usaha sudah mandiri, omzet dan kapasitas meningkat, riwayat pembayaran baik, dan siap diarahkan ke pembiayaan perbankan."
+      }
+    },
+    {
+      "id": "pumk-case-1796475530312",
+      "regNo": "PUMK-2026-002",
+      "applicantUsername": "pemohon",
+      "applicantName": "Kelompok Nelayan Pesisir Belinyu",
+      "stage": 1,
+      "status": "Pengajuan Masuk",
+      "createdAt": "2026-12-05 19:58 WIB",
+      "updatedAt": "2026-12-05 19:58 WIB",
+      "identity": {
+        "applicantName": "Kelompok Nelayan Pesisir Belinyu",
+        "applicantForm": "Pelaku UMKM",
+        "address": "Desa Gunung Muda, Kec. Belinyu, Kab. Bangka",
+        "phone": "081234567890",
+        "email": "pemohon@contoh.id",
+        "representativeName": "Kelompok Nelayan Pesisir Belinyu",
+        "representativeIdNo": "1901051408860099",
+        "authorityBasis": "Pemilik & Pengelola Usaha Aktif"
+      },
+      "businessProfile": {
+        "businessName": "Sentra Amplang & Terasi Khas Bangka Belinyu",
+        "sector": "Kuliner Olahan Laut",
+        "region": "Kabupaten Bangka",
+        "businessAddress": "Jl. Raya Belinyu No. 27, Kab. Bangka",
+        "operatingDuration": "3 tahun",
+        "legalForm": "NIB Usaha Mikro & P-IRT",
+        "legalityNo": "NIB-1901059982311",
+        "legalityExpiry": "2030-06-30"
+      },
+      "businessCondition": {
+        "productsServices": "Amplang tenggiri, kerupuk kemplang panggang & terasi kemasan",
+        "capacityVolume": "500 kg olahan / bulan",
+        "salesChannelCustomers": "Toko oleh-oleh Pangkalpinang, Belinyu & marketplace",
+        "workerCount": 8,
+        "monthlyRevenue": 32000000,
+        "monthlyCost": 20500000,
+        "otherFinancing": "Tidak ada pinjaman berjalan"
+      },
+      "fundingRequest": {
+        "requestedAmount": 40000000,
+        "tenorMonths": 18,
+        "purpose": "Pengadaan mesin pengaduk adonan, oven pengering & stok ikan tenggiri",
+        "budgetBreakdown": "Mixer adonan stainless Rp 12 Jt; Oven pengering Rp 14 Jt; Stok bahan baku & kemasan Rp 14 Jt.",
+        "scheduleNeed": "Januari 2027",
+        "repaymentSource": "Margin penjualan bulanan (±Rp 11,5 Jt/bln)",
+        "bankName": "Bank Sumsel Babel",
+        "bankAccount": "14109988712",
+        "bankAccountHolder": "Kelompok Nelayan Pesisir Belinyu"
+      },
+      "declarations": {
+        "dataTruth": true,
+        "surveyConsent": true,
+        "dataProcessingConsent": true,
+        "signedAt": "2026-12-05 19:58 WIB"
+      },
+      "documents": [
+        {
+          "id": "doc-ktp",
+          "label": "Identitas Pemohon / Wakil & Susunan Pengurus",
+          "required": true,
+          "status": "Menunggu Pemeriksaan",
+          "fileName": "doc-ktp-lampiran.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "doc-lembaga",
+          "label": "Dokumen Kelompok / Badan Usaha / Surat Keterangan Usaha",
+          "required": true,
+          "status": "Menunggu Pemeriksaan",
+          "fileName": "doc-lembaga-lampiran.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "doc-nib",
+          "label": "NIB atau Bukti Legalitas Usaha Lainnya",
+          "required": true,
+          "status": "Menunggu Pemeriksaan",
+          "fileName": "doc-nib-lampiran.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "doc-rekening",
+          "label": "Bukti Kepemilikan Rekening Bank Penerima",
+          "required": true,
+          "status": "Menunggu Pemeriksaan",
+          "fileName": "doc-rekening-lampiran.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "doc-keuangan",
+          "label": "Catatan Penjualan / Pembukuan Sederhana atau Mutasi Rekening",
+          "required": true,
+          "status": "Menunggu Pemeriksaan",
+          "fileName": "doc-keuangan-lampiran.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "doc-rab",
+          "label": "Rincian & Perkiraan Harga / Penawaran Penggunaan Dana",
+          "required": true,
+          "status": "Menunggu Pemeriksaan",
+          "fileName": "doc-rab-lampiran.pdf",
+          "uploadedAt": "2026-12-05"
+        }
+      ],
+      "installments": [],
+      "collectibility": "Lancar",
+      "partnerTier": "Rintisan",
+      "coachingLogs": [],
+      "collectionLogs": [],
+      "history": [
+        {
+          "id": "h-pmh-1796475530312",
+          "stage": 1,
+          "action": "Pengajuan Pendanaan PUMK Dikirim",
+          "actorName": "Kelompok Nelayan Pesisir Belinyu",
+          "actorRole": "Pemohon",
+          "timestamp": "2026-12-05 19:58 WIB",
+          "tone": "slate",
+          "note": "Pengajuan PUMK-2026-002 sebesar Rp 40.000.000 (18 bulan)."
+        }
+      ]
+    },
+    {
+      "id": "pumk-case-1796474915553",
+      "regNo": "PUMK-2026-001",
+      "applicantUsername": "pemohon",
+      "applicantName": "Kelompok Nelayan Pesisir Belinyu",
+      "stage": 1,
+      "status": "Pengajuan Masuk",
+      "createdAt": "2026-12-05 19:48 WIB",
+      "updatedAt": "2026-12-05 19:48 WIB",
+      "identity": {
+        "applicantName": "Kelompok Nelayan Pesisir Belinyu",
+        "applicantForm": "Pelaku UMKM",
+        "address": "Desa Gunung Muda, Kec. Belinyu, Kab. Bangka",
+        "phone": "081234567890",
+        "email": "pemohon@contoh.id",
+        "representativeName": "Kelompok Nelayan Pesisir Belinyu",
+        "representativeIdNo": "1901051408860099",
+        "authorityBasis": "Pemilik & Pengelola Usaha Aktif"
+      },
+      "businessProfile": {
+        "businessName": "Sentra Amplang & Terasi Khas Bangka Belinyu",
+        "sector": "Kuliner Olahan Laut",
+        "region": "Kabupaten Bangka",
+        "businessAddress": "Jl. Raya Belinyu No. 27, Kab. Bangka",
+        "operatingDuration": "3 tahun",
+        "legalForm": "NIB Usaha Mikro & P-IRT",
+        "legalityNo": "NIB-1901059982311",
+        "legalityExpiry": "2030-06-30"
+      },
+      "businessCondition": {
+        "productsServices": "Amplang tenggiri, kerupuk kemplang panggang & terasi kemasan",
+        "capacityVolume": "500 kg olahan / bulan",
+        "salesChannelCustomers": "Toko oleh-oleh Pangkalpinang, Belinyu & marketplace",
+        "workerCount": 8,
+        "monthlyRevenue": 32000000,
+        "monthlyCost": 20500000,
+        "otherFinancing": "Tidak ada pinjaman berjalan"
+      },
+      "fundingRequest": {
+        "requestedAmount": 40000000,
+        "tenorMonths": 18,
+        "purpose": "Pengadaan mesin pengaduk adonan, oven pengering & stok ikan tenggiri",
+        "budgetBreakdown": "Mixer adonan stainless Rp 12 Jt; Oven pengering Rp 14 Jt; Stok bahan baku & kemasan Rp 14 Jt.",
+        "scheduleNeed": "Januari 2027",
+        "repaymentSource": "Margin penjualan bulanan (±Rp 11,5 Jt/bln)",
+        "bankName": "Bank Sumsel Babel",
+        "bankAccount": "14109988712",
+        "bankAccountHolder": "Kelompok Nelayan Pesisir Belinyu"
+      },
+      "declarations": {
+        "dataTruth": true,
+        "surveyConsent": true,
+        "dataProcessingConsent": true,
+        "signedAt": "2026-12-05 19:48 WIB"
+      },
+      "documents": [
+        {
+          "id": "doc-ktp",
+          "label": "Identitas Pemohon / Wakil & Susunan Pengurus",
+          "required": true,
+          "status": "Menunggu Pemeriksaan",
+          "fileName": "doc-ktp-lampiran.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "doc-lembaga",
+          "label": "Dokumen Kelompok / Badan Usaha / Surat Keterangan Usaha",
+          "required": true,
+          "status": "Menunggu Pemeriksaan",
+          "fileName": "doc-lembaga-lampiran.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "doc-nib",
+          "label": "NIB atau Bukti Legalitas Usaha Lainnya",
+          "required": true,
+          "status": "Menunggu Pemeriksaan",
+          "fileName": "doc-nib-lampiran.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "doc-rekening",
+          "label": "Bukti Kepemilikan Rekening Bank Penerima",
+          "required": true,
+          "status": "Menunggu Pemeriksaan",
+          "fileName": "doc-rekening-lampiran.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "doc-keuangan",
+          "label": "Catatan Penjualan / Pembukuan Sederhana atau Mutasi Rekening",
+          "required": true,
+          "status": "Menunggu Pemeriksaan",
+          "fileName": "doc-keuangan-lampiran.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "doc-rab",
+          "label": "Rincian & Perkiraan Harga / Penawaran Penggunaan Dana",
+          "required": true,
+          "status": "Menunggu Pemeriksaan",
+          "fileName": "doc-rab-lampiran.pdf",
+          "uploadedAt": "2026-12-05"
+        }
+      ],
+      "installments": [],
+      "collectibility": "Lancar",
+      "partnerTier": "Rintisan",
+      "coachingLogs": [],
+      "collectionLogs": [],
+      "history": [
+        {
+          "id": "h-pmh-1796474915553",
+          "stage": 1,
+          "action": "Pengajuan Pendanaan PUMK Dikirim",
+          "actorName": "Kelompok Nelayan Pesisir Belinyu",
+          "actorRole": "Pemohon",
+          "timestamp": "2026-12-05 19:48 WIB",
+          "tone": "slate",
+          "note": "Pengajuan PUMK-2026-001 sebesar Rp 40.000.000 (18 bulan)."
+        }
+      ]
+    }
+  ]
+}

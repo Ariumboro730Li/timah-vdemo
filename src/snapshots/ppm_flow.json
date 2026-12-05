@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05T07:34:08.299Z",
+  "updatedAt": "2026-12-05T08:24:54.833Z",
   "roadmaps": [
     {
       "id": "rm-1796455816356",
@@ -268,6 +268,176 @@
     }
   ],
   "cases": [
+    {
+      "id": "ppm-case-1796458783695",
+      "ticketNo": "PPM-2026-101",
+      "programId": "prg-ppm-1796368444652",
+      "programTitle": "Pelatihan Vokasi Literasi Digital & Perpustakaan Desa — Kecamatan Membalong",
+      "ownerUsername": "pemohon",
+      "partnerName": "Kelompok Nelayan Pesisir Belinyu",
+      "assignmentMode": "Pengajuan Pemohon",
+      "title": "Implementasi Lapangan Pelatihan Vokasi Literasi Digital & Perpustakaan Desa — Kecamatan Membalong",
+      "region": "Kabupaten Belitung",
+      "locationDetail": "Kecamatan Membalong, Kabupaten Belitung",
+      "requestedAmount": 150000000,
+      "beneficiaryCount": 53,
+      "summary": "Warga di Kecamatan Membalong, Kabupaten Belitung membutuhkan dukungan sarana, pendampingan teknis, dan penguatan kelembagaan agar potensi lokal pada pilar Pendidikan & Vokasi dapat berkembang optimal. — Tujuan: Meningkatkan kapasitas dan kemandirian 53 penerima manfaat melalui pelaksanaan pelatihan vokasi literasi digital & perpustakaan desa — kecamatan membalong.",
+      "submittedAt": "2026-12-05",
+      "stage": 3,
+      "status": "Scoring Proposal",
+      "reviewerNote": "Lolos administrasi (Siti Rahmawati). Diteruskan ke Reviewer BI/BK untuk scoring.",
+      "proposalDetail": {
+        "applicantType": "Kelompok Masyarakat",
+        "identity": {
+          "organizationName": "Kelompok Nelayan Pesisir Belinyu",
+          "picName": "Kelompok Nelayan Pesisir Belinyu",
+          "address": "Desa Gunung Muda, Belinyu",
+          "contact": "081234567890",
+          "legalityNumber": "1901051408860099"
+        },
+        "organizationProfile": {
+          "experienceYears": "5 tahun aktif di masyarakat",
+          "structureSummary": "Ketua, Sekretaris, Bendahara, serta 3 Koordinator Bidang Lapangan.",
+          "trackRecord": "Berpengalaman mengelola kegiatan swadaya masyarakat dan kemitraan desa di Kabupaten Belitung.",
+          "dynamicAnswers": [
+            {
+              "label": "Jumlah Anggota Aktif Kelompok",
+              "value": "35 orang anggota aktif"
+            },
+            {
+              "label": "Keterangan Pengakuan / Domisili Desa",
+              "value": "Terdaftar di Desa Gunung Muda sejak 2022"
+            }
+          ]
+        },
+        "activityPlan": {
+          "problemStatement": "Warga di Kecamatan Membalong, Kabupaten Belitung membutuhkan dukungan sarana, pendampingan teknis, dan penguatan kelembagaan agar potensi lokal pada pilar Pendidikan & Vokasi dapat berkembang optimal.",
+          "objective": "Meningkatkan kapasitas dan kemandirian 53 penerima manfaat melalui pelaksanaan pelatihan vokasi literasi digital & perpustakaan desa — kecamatan membalong.",
+          "activityForm": "Pelatihan teknis terapan, pengadaan sarana pendukung kegiatan, pendampingan berkala, dan pelaporan capaian bulanan.",
+          "scheduleStart": "2026-12-17",
+          "scheduleEnd": "2027-04-17"
+        },
+        "budgetPlan": {
+          "requestedAmount": 150000000,
+          "selfContribution": 15000000,
+          "costBreakdown": "45% pengadaan sarana/prasarana utama, 30% pelatihan & pendampingan teknis, 15% operasional kegiatan & bahan praktik, 10% dokumentasi & pelaporan LPJ."
+        },
+        "targetAndBenefit": {
+          "targetGroup": "Masyarakat dan anggota kelompok binaan di Kecamatan Membalong, Kabupaten Belitung",
+          "expectedChange": "Meningkatnya keterampilan, produktivitas, dan keberlanjutan aktivitas warga secara mandiri.",
+          "outputOutcome": "Terlaksana seluruh tahapan kegiatan bagi 53 penerima manfaat dengan dokumentasi dan capaian terukur.",
+          "verifiableIndicators": "Minimal 75 penerima manfaat terlibat aktif dan minimal 80% peserta lulus uji kompetensi."
+        }
+      },
+      "documents": [
+        {
+          "id": "pdoc-dummy-1796458757692-1",
+          "label": "Proposal Kegiatan PPM",
+          "fileName": "dummy.pdf",
+          "sizeLabel": "1 KB",
+          "uploadedAt": "2026-12-05",
+          "url": "/dummy.pdf"
+        },
+        {
+          "id": "pdoc-dummy-1796458757692-2",
+          "label": "KTP Penanggung Jawab & Pengurus",
+          "fileName": "dummy.pdf",
+          "sizeLabel": "1 KB",
+          "uploadedAt": "2026-12-05",
+          "url": "/dummy.pdf"
+        },
+        {
+          "id": "pdoc-1796458776063",
+          "label": "Surat Keterangan Domisili / Pengantar Desa",
+          "fileName": "file-sample_150kB.pdf",
+          "sizeLabel": "139 KB",
+          "uploadedAt": "2026-12-05",
+          "url": "/api/uploads/1796458776044-file-sample_150kB.pdf"
+        },
+        {
+          "id": "pdoc-1796458780716",
+          "label": "Rincian Anggaran Biaya (RAB) & Foto Lokasi",
+          "fileName": "file-sample_150kB.pdf",
+          "sizeLabel": "139 KB",
+          "uploadedAt": "2026-12-05",
+          "url": "/api/uploads/1796458780704-file-sample_150kB.pdf"
+        }
+      ],
+      "history": [
+        {
+          "id": "chist-1796458783695",
+          "stage": "Pengajuan Proposal",
+          "decision": "Terregistrasi",
+          "actorName": "Kelompok Nelayan Pesisir Belinyu",
+          "note": "Proposal PPM-2026-101 diajukan sebesar Rp 150.000.000 untuk 53 penerima manfaat.",
+          "actedAt": "2026-12-05 15:19:43",
+          "timestampMs": 1796458783695,
+          "tone": "slate"
+        },
+        {
+          "id": "chist-1796459094819",
+          "stage": "Verifikasi Administrasi",
+          "decision": "Lolos Administrasi",
+          "actorName": "Siti Rahmawati",
+          "note": "Administrasi lengkap, identitas & rekam jejak valid, bebas duplikasi.",
+          "tone": "emerald",
+          "actedAt": "2026-12-05 15:24:54",
+          "timestampMs": 1796459094819
+        }
+      ],
+      "requirements": [
+        {
+          "id": "preq-1796458783696-0",
+          "name": "Proposal Kegiatan PPM",
+          "instruction": "Dokumen pendukung (Kelompok Masyarakat).",
+          "status": "Lengkap",
+          "fileName": "dummy.pdf",
+          "url": "/dummy.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "preq-1796458783696-1",
+          "name": "KTP Penanggung Jawab & Pengurus",
+          "instruction": "Dokumen pendukung (Kelompok Masyarakat).",
+          "status": "Lengkap",
+          "fileName": "dummy.pdf",
+          "url": "/dummy.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "preq-1796458783696-2",
+          "name": "Surat Keterangan Domisili / Pengantar Desa",
+          "instruction": "Dokumen pendukung (Kelompok Masyarakat).",
+          "status": "Lengkap",
+          "fileName": "file-sample_150kB.pdf",
+          "url": "/api/uploads/1796458776044-file-sample_150kB.pdf",
+          "uploadedAt": "2026-12-05"
+        },
+        {
+          "id": "preq-1796458783696-3",
+          "name": "Rincian Anggaran Biaya (RAB) & Foto Lokasi",
+          "instruction": "Dokumen pendukung (Kelompok Masyarakat).",
+          "status": "Lengkap",
+          "fileName": "file-sample_150kB.pdf",
+          "url": "/api/uploads/1796458780704-file-sample_150kB.pdf",
+          "uploadedAt": "2026-12-05"
+        }
+      ],
+      "fieldVerification": null,
+      "assessment": null,
+      "progressReports": [],
+      "monitoringVisits": [],
+      "lpj": null,
+      "evaluation": null,
+      "adminCheck": {
+        "checkedBy": "Siti Rahmawati",
+        "checkedAt": "2026-12-05 15:24:54",
+        "adminComplete": true,
+        "identityValid": true,
+        "noDuplication": true,
+        "note": "Administrasi lengkap, identitas & rekam jejak valid, bebas duplikasi."
+      }
+    },
     {
       "id": "ppm-case-1796369537395",
       "ticketNo": "PPM-2026-230",

@@ -44,7 +44,12 @@ const GREEN_TOKENS = [
   'sesuai rencana',
   'layak penuh',
   'berlaku',
-  'pencairan termin'
+  'pencairan termin',
+  'lunas',
+  'graduation',
+  'repeat financing',
+  'direkomendasikan',
+  'sesuai'
 ];
 
 const AMBER_TOKENS = [
@@ -69,10 +74,34 @@ const AMBER_TOKENS = [
   'diperlukan',
   'komite',
   'evaluasi',
-  'revisi'
+  'revisi',
+  'perlu dilengkapi',
+  'jatuh tempo',
+  'analisis 5c',
+  'rekomendasi pumk',
+  'akad & pencairan',
+  'dalam perhatian',
+  'perlu perhatian',
+  'terlambat',
+  'pengajuan masuk',
+  'diajukan'
 ];
 
-const RED_TOKENS = ['merah', 'macet', 'blacklist', 'daftar hitam', 'ditolak', 'gugur', 'restrukturisasi'];
+const RED_TOKENS = [
+  'merah',
+  'macet',
+  'bermasalah',
+  'blacklist',
+  'daftar hitam',
+  'ditolak',
+  'gugur',
+  'restrukturisasi',
+  'menunggak',
+  'kurang lancar',
+  'diragukan',
+  'perlu perbaikan',
+  'tidak layak'
+];
 
 export const StatusBadge: React.FC<{ value: string }> = ({ value }) => {
   const lower = value.toLowerCase();

@@ -111,6 +111,28 @@
       "unit": "Komite Seleksi & Pendanaan TJSL",
       "password": "12345678",
       "createdAt": "2026-12-03T08:05:00.000Z"
+    },
+    {
+      "id": "int-008",
+      "username": "pumk_verifikator",
+      "nip": "19940310008",
+      "email": "verifikator.pumk@pttimah.co.id",
+      "fullName": "Rendra Wijaya",
+      "role": "Admin / Verifikator PUMK",
+      "unit": "Bidang Koperasi & PUMK — Administrasi & Verifikasi",
+      "password": "12345678",
+      "createdAt": "2026-12-05T08:00:00.000Z"
+    },
+    {
+      "id": "int-009",
+      "username": "pumk_analis",
+      "nip": "19901122009",
+      "email": "analis.pumk@pttimah.co.id",
+      "fullName": "Nadia Kusuma",
+      "role": "Analis Pembiayaan PUMK",
+      "unit": "Bidang Koperasi & PUMK — Analisis & Rekomendasi",
+      "password": "12345678",
+      "createdAt": "2026-12-05T08:00:00.000Z"
     }
   ],
   "petugasLapangan": [

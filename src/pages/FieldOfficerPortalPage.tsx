@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { ActiveSession } from '../lib/auth';
 import { fetchPpmFlow, mutatePpmFlow } from '../lib/ppmApi';
+import { fetchPumkFlow } from '../lib/pumkApi';
 import { getUrlParam, updateUrlParams } from '../lib/urlState';
 import { uploadPemohonDocument } from '../lib/pemohonApi';
 import { BrandMark } from '../components/BrandMark';
@@ -25,9 +26,11 @@ import { FieldOfficerDeviceShell, PetugasViewportLayout } from '../components/Fi
 import { formatRupiahCompact, formatRupiahFull, StatusBadge } from '../components/admin/AdminPrimitives';
 import { FieldMonitoringPanel } from '../components/petugas/FieldMonitoringPanel';
 import { FieldEvaluationPanel } from '../components/petugas/FieldEvaluationPanel';
+import { FieldPumkSurveyPanel } from '../components/petugas/FieldPumkSurveyPanel';
 import { PpmApplicantType, PpmCase, PpmFlowSnapshot, PpmMonitoringVisit } from '../types/ppm';
+import { PumkFlowSnapshot } from '../types/pumk';
 
-type OfficerTab = 'verifikasi' | 'monitoring' | 'evaluasi';
+type OfficerTab = 'verifikasi' | 'monitoring' | 'evaluasi' | 'survei-pumk';
 
 const MOBILE_ASSESSMENT_QUESTIONS: Record<
   PpmApplicantType,
@@ -126,6 +129,7 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
   onLogout
 }) => {
   const [flow, setFlow] = useState<PpmFlowSnapshot | null>(null);
+  const [pumkFlow, setPumkFlow] = useState<PumkFlowSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -133,14 +137,20 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
 
   const [activeTab, setActiveTab] = useState<OfficerTab>(() => {
     const fromUrl = getUrlParam('tab');
-    return fromUrl === 'monitoring' || fromUrl === 'evaluasi' ? fromUrl : 'verifikasi';
+    return fromUrl === 'monitoring' || fromUrl === 'evaluasi' || fromUrl === 'survei-pumk'
+      ? fromUrl
+      : 'verifikasi';
   });
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(() => getUrlParam('case'));
 
   useEffect(() => {
     const onPopState = () => {
       const fromUrl = getUrlParam('tab');
-      setActiveTab(fromUrl === 'monitoring' || fromUrl === 'evaluasi' ? fromUrl : 'verifikasi');
+      setActiveTab(
+        fromUrl === 'monitoring' || fromUrl === 'evaluasi' || fromUrl === 'survei-pumk'
+          ? fromUrl
+          : 'verifikasi'
+      );
       setSelectedCaseId(getUrlParam('case'));
     };
     window.addEventListener('popstate', onPopState);
@@ -172,8 +182,12 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
   const loadData = async () => {
     setLoading(true);
     try {
-      const data = await fetchPpmFlow();
+      const [data, pumkData] = await Promise.all([
+        fetchPpmFlow(),
+        fetchPumkFlow().catch(() => null)
+      ]);
       setFlow(data);
+      if (pumkData) setPumkFlow(pumkData);
     } catch (err) {
       setFeedback({
         type: 'err',
@@ -607,6 +621,11 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
     }
   };
 
+  const pumkSurveyCount = useMemo(
+    () => (pumkFlow?.cases || []).filter((c) => c.status === 'Survei Lapangan').length,
+    [pumkFlow]
+  );
+
   const renderWorkspace = (layout: PetugasViewportLayout, isOnline: boolean) => {
     const isPhone = layout === 'phone';
 
@@ -618,7 +637,8 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
     }[] = [
       { key: 'verifikasi', label: 'Verifikasi', count: verificationTasks.length, icon: SearchCheck },
       { key: 'monitoring', label: 'Monitoring', count: monitoringTasks.length, icon: Eye },
-      { key: 'evaluasi', label: 'Evaluasi Akhir', count: evaluationTasks.length, icon: ClipboardCheck }
+      { key: 'evaluasi', label: 'Evaluasi Akhir', count: evaluationTasks.length, icon: ClipboardCheck },
+      { key: 'survei-pumk', label: 'Survei PUMK', count: pumkSurveyCount, icon: MapPin }
     ];
 
     return (
@@ -687,13 +707,18 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
         {/* Tab Bar Navigasi Lapangan */}
         <div
           className={`bg-white border-b border-slate-200 flex-shrink-0 ${
-            isPhone ? 'px-3 py-2 grid grid-cols-3 gap-1.5' : 'px-4 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto'
+            isPhone ? 'px-2.5 py-2 grid grid-cols-4 gap-1' : 'px-4 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto'
           }`}
         >
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.key;
-            const shortLabel = tab.key === 'evaluasi' && isPhone ? 'Evaluasi' : tab.label;
+            const shortLabel =
+              tab.key === 'evaluasi' && isPhone
+                ? 'Evaluasi'
+                : tab.key === 'survei-pumk' && isPhone
+                ? 'PUMK'
+                : tab.label;
             return (
               <button
                 key={tab.key}
@@ -736,7 +761,7 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
             isPhone ? 'px-3.5 py-4 space-y-3.5' : 'p-5 sm:p-8 max-w-5xl w-full mx-auto space-y-5'
           }`}
         >
-          {!activeCase && (
+          {!activeCase && activeTab !== 'survei-pumk' && (
             <div>
               <h1 className={`${isPhone ? 'text-lg' : 'text-2xl'} font-bold text-slate-950`}>
                 {activeTab === 'verifikasi'
@@ -754,6 +779,26 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
               </p>
             </div>
           )}
+
+          {activeTab === 'survei-pumk' ? (
+            <div className="space-y-4">
+              <div>
+                <h1 className={`${isPhone ? 'text-lg' : 'text-2xl'} font-bold text-slate-950`}>
+                  Survei Lapangan Pendanaan PUMK
+                </h1>
+                <p className="mt-0.5 text-sm text-slate-600">
+                  Mencocokkan lokasi, kegiatan usaha, geotag, dan kondisi nyata calon mitra PUMK.
+                </p>
+              </div>
+              <FieldPumkSurveyPanel
+                pumkFlow={pumkFlow}
+                officerName={session.name}
+                isPhone={isPhone}
+                onFlowUpdated={setPumkFlow}
+              />
+            </div>
+          ) : (
+            <>
 
           {feedback && (
             <div
@@ -1320,6 +1365,8 @@ export const FieldOfficerPortalPage: React.FC<FieldOfficerPortalPageProps> = ({
                   )}
               </div>
             </div>
+          )}
+            </>
           )}
         </main>
       </div>

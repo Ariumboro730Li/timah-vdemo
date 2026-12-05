@@ -101,16 +101,7 @@ export const ADMIN_MENUS: AdminMenuDef[] = [
         label: 'Pengajuan',
         description: 'Antrean permohonan pendanaan PUMK baru yang menunggu verifikasi dokumen dan survei lapangan.'
       },
-      {
-        id: 'analisis-5c',
-        label: 'Analisis 5C',
-        description: 'Penilaian kelayakan Character, Capacity, Capital, Condition, Collateral serta rekomendasi plafon.'
-      },
-      {
-        id: 'pinjaman',
-        label: 'Pinjaman',
-        description: 'Monitoring akad Virtual Account, saldo baki debet, keterlambatan DPD, kolektibilitas, dan restrukturisasi.'
-      }
+     
     ]
   },
   {

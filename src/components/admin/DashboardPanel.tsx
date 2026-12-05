@@ -749,7 +749,7 @@ export const DashboardPanel: React.FC<DashboardPanelProps> = ({
                   <th className="py-3 px-4">Program &amp; Wilayah</th>
                   <th className="py-3 px-4 text-right">Pagu / Cair / Realisasi / Sisa</th>
                   <th className="py-3 px-4 text-center">Fisik / Deviasi</th>
-                  <th className="py-3 px-4 text-center">Tahap &amp; RAG</th>
+                  <th className="py-3 px-4 text-center">Tahap</th>
                   <th className="py-3 px-4 text-right">Aksi</th>
                 </tr>
               </thead>
@@ -800,17 +800,6 @@ export const DashboardPanel: React.FC<DashboardPanelProps> = ({
                       <td className="py-3.5 px-4 text-center whitespace-nowrap">
                         <div className="flex flex-col items-center gap-1">
                           <StatusBadge value={row.stageBucket} />
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                              row.rag === 'Hijau'
-                                ? 'bg-emerald-100 text-emerald-900'
-                                : row.rag === 'Kuning'
-                                  ? 'bg-amber-100 text-amber-900'
-                                  : 'bg-rose-100 text-rose-900'
-                            }`}
-                          >
-                            RAG {row.rag}
-                          </span>
                         </div>
                       </td>
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
