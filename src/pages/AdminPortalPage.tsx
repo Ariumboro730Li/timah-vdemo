@@ -571,9 +571,11 @@ export const AdminPortalPage: React.FC<AdminPortalPageProps> = ({
               submoduleId={currentSubmodule.id}
               snapshots={snapshots}
               ppmFlow={ppmFlow}
+              pumkFlow={pumkFlow}
               userRole={session.roleLabel}
               userName={session.name}
               onFlowSynced={setPpmFlow}
+              onPumkFlowSynced={setPumkFlow}
               onNavigateMenu={handleSelectMenu}
             />
           ) : currentMenu.id === 'perencanaan' && currentSubmodule.id === 'program' ? (

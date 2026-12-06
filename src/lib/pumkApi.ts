@@ -1,4 +1,11 @@
-import { PumkCase, PumkCollectibility, PumkDocumentItem, PumkFlowSnapshot, PumkInstallment } from '../types/pumk';
+import {
+  PumkCase,
+  PumkCollectibility,
+  PumkDocumentItem,
+  PumkFlowSnapshot,
+  PumkInstallment,
+  PumkPartnerTier
+} from '../types/pumk';
 
 export async function fetchPumkFlow(): Promise<PumkFlowSnapshot> {
   const res = await fetch('/api/snapshots/pumk_flow', { cache: 'no-store' });
@@ -319,5 +326,418 @@ export function evaluatePumkLoanHealth(c: PumkCase, refDateIso?: string): PumkLo
     isBermasalah,
     earlyWarningActive,
     earlyWarningMessage,
+  };
+}
+
+export function getPumkCaseActionHint(c: PumkCase, roleLabel: string): string | null {
+  const roleLower = roleLabel.toLowerCase();
+  const isSuperAdmin = roleLower.includes('super admin');
+  const roleVerifikator =
+    roleLower.includes('verifikator pumk') || roleLower.includes('admin / verifikator');
+  const roleAnalis = roleLower.includes('analis pembiayaan pumk') || roleLower.includes('analis');
+  const roleKomite = roleLower.includes('komite');
+  const rolePimpinan = roleLower.includes('kepala divisi') || roleLower.includes('direksi');
+
+  const waitingCompanySign =
+    c.status === 'Akad & Pencairan' && Boolean(c.contract) && !c.contract?.companySign;
+  const readyDisburse =
+    c.status === 'Akad & Pencairan' &&
+    Boolean(c.contract?.applicantSign && c.contract?.companySign);
+  const loanHealth = evaluatePumkLoanHealth(c);
+
+  if ((isSuperAdmin || roleVerifikator) && c.status === 'Pengajuan Masuk') {
+    return 'Perlu Cek Administrasi & Berkas';
+  }
+  if ((isSuperAdmin || roleAnalis) && c.status === 'Analisis 5C') {
+    return 'Perlu Analisis 5C & Credit Scoring';
+  }
+  if ((isSuperAdmin || roleAnalis) && c.status === 'Rekomendasi PUMK') {
+    return 'Perlu Rekomendasi Bidang PUMK';
+  }
+  if ((isSuperAdmin || roleKomite || rolePimpinan) && c.status === 'Komite Pendanaan') {
+    return 'Perlu Keputusan Komite Pendanaan';
+  }
+  if ((isSuperAdmin || roleVerifikator) && c.status === 'Akad & Pencairan' && !c.contract) {
+    return 'Perlu Terbitkan Akad & VA';
+  }
+  if ((isSuperAdmin || rolePimpinan) && waitingCompanySign) {
+    return 'Perlu E-Sign PT Timah Tbk';
+  }
+  if ((isSuperAdmin || roleVerifikator) && readyDisburse) {
+    return 'Siap Pencairan Dana';
+  }
+  if ((isSuperAdmin || roleKomite || rolePimpinan) && Boolean(c.pendingRestructure)) {
+    return 'Perlu Persetujuan Restrukturisasi';
+  }
+  if ((isSuperAdmin || roleAnalis) && c.status === 'Lunas — Evaluasi Kelanjutan') {
+    return 'Perlu Penilaian Final Kelanjutan';
+  }
+  if (
+    (isSuperAdmin || roleAnalis) &&
+    (c.status === 'Dalam Penanganan / Restrukturisasi' || loanHealth.isBermasalah)
+  ) {
+    return `Perlu Monitoring / Collection (${loanHealth.collectibility})`;
+  }
+  return null;
+}
+
+export interface PumkRegionSummary {
+  region: string;
+  pumkCount: number;
+  partnerCount: number;
+  activeLoansCount: number;
+  totalPlafon: number;
+  remainingBalance: number;
+  bermasalahCount: number;
+  attentionCount: number;
+}
+
+export interface PumkDashboardSummary {
+  cases: PumkCase[];
+  totalCases: number;
+  uniquePartnersCount: number;
+  activeLoansCount: number;
+  totalDisbursedPlafon: number;
+  totalRemainingBalance: number;
+  totalInstallments: number;
+  paidInstallments: number;
+  repaymentPct: number | null;
+  nplBalance: number;
+  nplRatio: number | null;
+  groupCounts: Record<PumkPartnerGroup, number>;
+  categoryCounts: Record<PumkCollectibility, number>;
+  tierCounts: Record<PumkPartnerTier, number>;
+  graduationCount: number;
+  repeatCount: number;
+  pendingRestructureCount: number;
+  pendingExecutiveCount: number;
+  byRegion: PumkRegionSummary[];
+  roleWorkloads: { role: string; loginHint: string; count: number }[];
+  actionableQueue: {
+    id: string;
+    regNo: string;
+    businessName: string;
+    applicantName: string;
+    region: string;
+    status: string;
+    actionHint: string;
+    collectibility: PumkCollectibility;
+    maxDpd: number;
+  }[];
+  earlyWarningLoans: {
+    id: string;
+    regNo: string;
+    businessName: string;
+    region: string;
+    collectibility: PumkCollectibility;
+    maxDpd: number;
+    upcomingDueCount: number;
+    message: string;
+    isBermasalah: boolean;
+  }[];
+  executiveRisks: {
+    id: string;
+    caseId: string;
+    title: string;
+    detail: string;
+    severity: 'Tinggi' | 'Sedang';
+  }[];
+}
+
+export function buildPumkDashboardSummary(
+  pumkFlow: PumkFlowSnapshot | null,
+  regionFilter: string,
+  roleLabel: string
+): PumkDashboardSummary {
+  const allCases = pumkFlow?.cases || [];
+  const cases =
+    regionFilter === 'all'
+      ? allCases
+      : allCases.filter((c) => c.businessProfile.region === regionFilter);
+
+  const COLL_RANK: Record<PumkCollectibility, number> = {
+    Lancar: 1,
+    Terlambat: 2,
+    'Dalam Perhatian Khusus': 3,
+    'Kurang Lancar': 4,
+    Diragukan: 5,
+    Macet: 6
+  };
+  const TIER_RANK: Record<PumkPartnerTier, number> = {
+    Rintisan: 1,
+    Berkembang: 2,
+    Mandiri: 3,
+    'Siap Bank (KUR)': 4
+  };
+
+  const partnerMap = new Map<
+    string,
+    {
+      region: string;
+      worstCollectibility: PumkCollectibility;
+      highestTier: PumkPartnerTier;
+    }
+  >();
+
+  let activeLoansCount = 0;
+  let totalDisbursedPlafon = 0;
+  let totalRemainingBalance = 0;
+  let nplBalance = 0;
+  let totalInstallments = 0;
+  let paidInstallments = 0;
+  let graduationCount = 0;
+  let repeatCount = 0;
+  let pendingRestructureCount = 0;
+  let pendingExecutiveCount = 0;
+
+  const regionMap = new Map<
+    string,
+    {
+      pumkCount: number;
+      partnerKeys: Set<string>;
+      activeLoansCount: number;
+      totalPlafon: number;
+      remainingBalance: number;
+      bermasalahCount: number;
+      attentionCount: number;
+    }
+  >();
+
+  const actionableQueue: PumkDashboardSummary['actionableQueue'] = [];
+  const earlyWarningLoans: PumkDashboardSummary['earlyWarningLoans'] = [];
+  const executiveRisks: PumkDashboardSummary['executiveRisks'] = [];
+
+  cases.forEach((c) => {
+    const leg = (c.businessProfile.legalityNo || '').trim().toLowerCase();
+    const pKey =
+      leg && leg !== '-' && leg !== 'dalam pembaruan'
+        ? `leg:${leg}`
+        : `name:${c.businessProfile.businessName.trim().toLowerCase()}|${c.applicantName
+            .trim()
+            .toLowerCase()}`;
+
+    const health = evaluatePumkLoanHealth(c);
+    const rem = calculateRemainingBalance(c);
+    const isActiveLoan =
+      c.status === 'Aktif — Pembayaran Angsuran' ||
+      c.status === 'Dalam Penanganan / Restrukturisasi';
+
+    if (isActiveLoan) activeLoansCount += 1;
+    if (c.contract?.disbursedAt) {
+      totalDisbursedPlafon += c.contract.disbursedAmount || c.contract.principalAmount || 0;
+    }
+    totalRemainingBalance += rem;
+    if (health.group === 'Bermasalah') {
+      nplBalance += rem;
+    }
+
+    totalInstallments += health.installments.length;
+    paidInstallments += health.installments.filter((i) => i.effectiveStatus === 'Lunas').length;
+
+    if (c.status === 'Graduation (Naik Kelas)') graduationCount += 1;
+    if (c.status === 'Repeat Financing') repeatCount += 1;
+    if (c.pendingRestructure) pendingRestructureCount += 1;
+
+    const waitingCompanySign =
+      c.status === 'Akad & Pencairan' && Boolean(c.contract) && !c.contract?.companySign;
+    if (c.status === 'Komite Pendanaan' || waitingCompanySign || Boolean(c.pendingRestructure)) {
+      pendingExecutiveCount += 1;
+    }
+
+    const existingP = partnerMap.get(pKey);
+    if (!existingP) {
+      partnerMap.set(pKey, {
+        region: c.businessProfile.region,
+        worstCollectibility: health.collectibility,
+        highestTier: c.partnerTier
+      });
+    } else {
+      if (COLL_RANK[health.collectibility] > COLL_RANK[existingP.worstCollectibility]) {
+        existingP.worstCollectibility = health.collectibility;
+      }
+      if (TIER_RANK[c.partnerTier] > TIER_RANK[existingP.highestTier]) {
+        existingP.highestTier = c.partnerTier;
+      }
+    }
+
+    const reg = c.businessProfile.region || 'Wilayah Operasi Lainnya';
+    const regEntry = regionMap.get(reg) || {
+      pumkCount: 0,
+      partnerKeys: new Set<string>(),
+      activeLoansCount: 0,
+      totalPlafon: 0,
+      remainingBalance: 0,
+      bermasalahCount: 0,
+      attentionCount: 0
+    };
+    regEntry.pumkCount += 1;
+    regEntry.partnerKeys.add(pKey);
+    if (isActiveLoan) regEntry.activeLoansCount += 1;
+    regEntry.totalPlafon +=
+      c.contract?.principalAmount ||
+      c.committeeDecision?.approvedPlafon ||
+      c.fundingRequest.requestedAmount ||
+      0;
+    regEntry.remainingBalance += rem;
+    if (health.group === 'Bermasalah') regEntry.bermasalahCount += 1;
+    if (health.group === 'Perlu Perhatian') regEntry.attentionCount += 1;
+    regionMap.set(reg, regEntry);
+
+    const hint = getPumkCaseActionHint(c, roleLabel);
+    if (hint) {
+      actionableQueue.push({
+        id: c.id,
+        regNo: c.regNo,
+        businessName: c.businessProfile.businessName,
+        applicantName: c.applicantName,
+        region: reg,
+        status: c.status,
+        actionHint: hint,
+        collectibility: health.collectibility,
+        maxDpd: health.maxDpd
+      });
+    }
+
+    if (c.stage >= 5 && health.earlyWarningActive) {
+      earlyWarningLoans.push({
+        id: c.id,
+        regNo: c.regNo,
+        businessName: c.businessProfile.businessName,
+        region: reg,
+        collectibility: health.collectibility,
+        maxDpd: health.maxDpd,
+        upcomingDueCount: health.upcomingDueCount,
+        message: health.earlyWarningMessage,
+        isBermasalah: health.isBermasalah
+      });
+    }
+
+    if (health.group === 'Bermasalah') {
+      executiveRisks.push({
+        id: `pumk-risk-dpd-${c.id}`,
+        caseId: c.id,
+        title: `PUMK ${health.collectibility} · ${c.businessProfile.businessName}`,
+        detail: `${c.regNo} (${reg}) memiliki tunggakan maks. DPD ${health.maxDpd} hari — ${health.systemAction}.`,
+        severity: 'Tinggi'
+      });
+    } else if (c.pendingRestructure) {
+      executiveRisks.push({
+        id: `pumk-risk-rest-${c.id}`,
+        caseId: c.id,
+        title: `Usulan Restrukturisasi PUMK · ${c.businessProfile.businessName}`,
+        detail: `${c.regNo} menunggu persetujuan internal untuk tenor baru ${c.pendingRestructure.proposedTenorMonths} bulan.`,
+        severity: 'Tinggi'
+      });
+    } else if (c.status === 'Komite Pendanaan' || waitingCompanySign) {
+      executiveRisks.push({
+        id: `pumk-risk-exec-${c.id}`,
+        caseId: c.id,
+        title:
+          c.status === 'Komite Pendanaan'
+            ? `Menunggu Komite Pendanaan PUMK · ${c.businessProfile.businessName}`
+            : `Menunggu E-Sign Akad PT Timah · ${c.businessProfile.businessName}`,
+        detail: `${c.regNo} (${reg}) menunggu keputusan/tanda tangan pimpinan.`,
+        severity: 'Sedang'
+      });
+    }
+  });
+
+  const groupCounts: Record<PumkPartnerGroup, number> = {
+    Lancar: 0,
+    'Perlu Perhatian': 0,
+    Bermasalah: 0
+  };
+  const categoryCounts: Record<PumkCollectibility, number> = {
+    Lancar: 0,
+    Terlambat: 0,
+    'Dalam Perhatian Khusus': 0,
+    'Kurang Lancar': 0,
+    Diragukan: 0,
+    Macet: 0
+  };
+  const tierCounts: Record<PumkPartnerTier, number> = {
+    Rintisan: 0,
+    Berkembang: 0,
+    Mandiri: 0,
+    'Siap Bank (KUR)': 0
+  };
+
+  partnerMap.forEach((p) => {
+    groupCounts[getCollectibilityGroup(p.worstCollectibility)] += 1;
+    categoryCounts[p.worstCollectibility] += 1;
+    tierCounts[p.highestTier] += 1;
+  });
+
+  const byRegion: PumkRegionSummary[] = Array.from(regionMap.entries())
+    .map(([region, v]) => ({
+      region,
+      pumkCount: v.pumkCount,
+      partnerCount: v.partnerKeys.size,
+      activeLoansCount: v.activeLoansCount,
+      totalPlafon: v.totalPlafon,
+      remainingBalance: v.remainingBalance,
+      bermasalahCount: v.bermasalahCount,
+      attentionCount: v.attentionCount
+    }))
+    .sort((a, b) => b.pumkCount - a.pumkCount || b.totalPlafon - a.totalPlafon);
+
+  const countForRole = (r: string) =>
+    cases.filter((c) => Boolean(getPumkCaseActionHint(c, r))).length;
+  const surveyPendingCount = cases.filter((c) => c.status === 'Survei Lapangan').length;
+
+  const roleWorkloads = [
+    {
+      role: 'Verifikator PUMK',
+      loginHint: 'pumk_verifikator',
+      count: countForRole('Admin / Verifikator PUMK')
+    },
+    {
+      role: 'Analis Pembiayaan PUMK',
+      loginHint: 'pumk_analis',
+      count: countForRole('Analis Pembiayaan PUMK')
+    },
+    {
+      role: 'Petugas Lapangan (Survei PUMK)',
+      loginHint: 'petugas',
+      count: surveyPendingCount
+    },
+    {
+      role: 'Komite & Pimpinan PUMK',
+      loginHint: 'komite / kadiv / direksi',
+      count: pendingExecutiveCount
+    }
+  ];
+
+  const repaymentPct =
+    totalInstallments > 0 ? Math.round((paidInstallments / totalInstallments) * 100) : null;
+  const nplRatio =
+    totalRemainingBalance > 0
+      ? Number(((nplBalance / totalRemainingBalance) * 100).toFixed(1))
+      : null;
+
+  return {
+    cases,
+    totalCases: cases.length,
+    uniquePartnersCount: partnerMap.size,
+    activeLoansCount,
+    totalDisbursedPlafon,
+    totalRemainingBalance,
+    totalInstallments,
+    paidInstallments,
+    repaymentPct,
+    nplBalance,
+    nplRatio,
+    groupCounts,
+    categoryCounts,
+    tierCounts,
+    graduationCount,
+    repeatCount,
+    pendingRestructureCount,
+    pendingExecutiveCount,
+    byRegion,
+    roleWorkloads,
+    actionableQueue,
+    earlyWarningLoans,
+    executiveRisks
   };
 }

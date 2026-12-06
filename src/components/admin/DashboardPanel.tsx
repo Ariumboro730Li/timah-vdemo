@@ -15,9 +15,12 @@ import {
 } from 'lucide-react';
 import { AdminMenuId, AllAdminSnapshots } from '../../types/admin';
 import { PpmFlowSnapshot } from '../../types/ppm';
+import { PumkFlowSnapshot } from '../../types/pumk';
 import { fetchPpmFlow } from '../../lib/ppmApi';
+import { buildPumkDashboardSummary, fetchPumkFlow } from '../../lib/pumkApi';
 import { buildDashboardAnalytics, DashboardFilters } from '../../lib/dashboardAnalytics';
 import { formatRupiahCompact, formatRupiahFull, StatusBadge } from './AdminPrimitives';
+import { ExecutiveGisMap } from './ExecutiveGisMap';
 
 export interface DashboardDrillDownTarget {
   programId?: string;
@@ -28,9 +31,11 @@ interface DashboardPanelProps {
   submoduleId: string;
   snapshots: AllAdminSnapshots;
   ppmFlow: PpmFlowSnapshot | null;
+  pumkFlow?: PumkFlowSnapshot | null;
   userRole: string;
   userName: string;
   onFlowSynced?: (flow: PpmFlowSnapshot) => void;
+  onPumkFlowSynced?: (flow: PumkFlowSnapshot) => void;
   onNavigateMenu: (
     menuId: AdminMenuId,
     submoduleId?: string,
@@ -54,12 +59,15 @@ export const DashboardPanel: React.FC<DashboardPanelProps> = ({
   submoduleId,
   snapshots,
   ppmFlow,
+  pumkFlow = null,
   userRole,
   userName,
   onFlowSynced,
+  onPumkFlowSynced,
   onNavigateMenu
 }) => {
   const [liveFlow, setLiveFlow] = useState<PpmFlowSnapshot | null>(ppmFlow);
+  const [livePumkFlow, setLivePumkFlow] = useState<PumkFlowSnapshot | null>(pumkFlow);
   const [lastUpdated, setLastUpdated] = useState<Date>(() => new Date());
   const [refreshing, setRefreshing] = useState(false);
   const [filters, setFilters] = useState<DashboardFilters>(DEFAULT_FILTERS);
@@ -71,15 +79,29 @@ export const DashboardPanel: React.FC<DashboardPanelProps> = ({
     }
   }, [ppmFlow]);
 
+  useEffect(() => {
+    if (pumkFlow) {
+      setLivePumkFlow(pumkFlow);
+      setLastUpdated(new Date());
+    }
+  }, [pumkFlow]);
+
   const syncLiveFlow = async (silent = false) => {
     if (!silent) setRefreshing(true);
     try {
-      const latest = await fetchPpmFlow();
-      setLiveFlow(latest);
-      onFlowSynced?.(latest);
+      const [latestPpm, latestPumk] = await Promise.all([
+        fetchPpmFlow().catch(() => null),
+        fetchPumkFlow().catch(() => null)
+      ]);
+      if (latestPpm) {
+        setLiveFlow(latestPpm);
+        onFlowSynced?.(latestPpm);
+      }
+      if (latestPumk) {
+        setLivePumkFlow(latestPumk);
+        onPumkFlowSynced?.(latestPumk);
+      }
       setLastUpdated(new Date());
-    } catch {
-      // keep existing liveFlow on transient network failure
     } finally {
       if (!silent) setRefreshing(false);
     }
@@ -99,19 +121,26 @@ export const DashboardPanel: React.FC<DashboardPanelProps> = ({
     [liveFlow, filters]
   );
 
+  const pumkSummary = useMemo(
+    () => buildPumkDashboardSummary(livePumkFlow, filters.region, userRole),
+    [livePumkFlow, filters.region, userRole]
+  );
+
+  const combinedRegionsFilterOptions = useMemo(() => {
+    const set = new Set<string>(analytics.availableRegions);
+    (livePumkFlow?.cases || []).forEach((c) => {
+      if (c.businessProfile.region) set.add(c.businessProfile.region);
+    });
+    return Array.from(set).sort();
+  }, [analytics.availableRegions, livePumkFlow]);
+
   const hasActiveFilters =
     filters.year !== 'all' ||
     filters.pilar !== 'all' ||
     filters.region !== 'all' ||
     filters.status !== 'all';
 
-  // Ringkasan PUMK (dari snapshot modul PUMK bila tersedia)
-  const { pumk, user } = snapshots;
-  const totalSisaPumk = pumk.loans.reduce((sum, l) => sum + Number(l.sisaPokok || 0), 0);
-  const nplBalance = pumk.loans
-    .filter((l) => Number(l.dpd || 0) > 90)
-    .reduce((sum, l) => sum + Number(l.sisaPokok || 0), 0);
-  const nplRatio = totalSisaPumk > 0 ? ((nplBalance / totalSisaPumk) * 100).toFixed(1) : null;
+  const { user } = snapshots;
 
   const roleLower = userRole.toLowerCase();
   const isDireksiView = roleLower.includes('direksi');
@@ -193,7 +222,7 @@ export const DashboardPanel: React.FC<DashboardPanelProps> = ({
           className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-slate-800 font-medium"
         >
           <option value="all">Semua Wilayah Operasi</option>
-          {analytics.availableRegions.map((reg) => (
+          {combinedRegionsFilterOptions.map((reg) => (
             <option key={reg} value={reg}>
               {reg}
             </option>
@@ -322,21 +351,29 @@ export const DashboardPanel: React.FC<DashboardPanelProps> = ({
               Risiko &amp; Keputusan Tertunda
             </div>
             <div className="text-2xl font-bold text-slate-950 tabular-nums">
-              {analytics.pendingExecutiveApprovals + analytics.highRiskItems.length} Isu
+              {analytics.pendingExecutiveApprovals +
+                analytics.highRiskItems.length +
+                pumkSummary.executiveRisks.length}{' '}
+              Isu
             </div>
             <div className="text-xs text-slate-600 space-y-0.5">
               <div>
                 Approval Direksi/Kadiv:{' '}
                 <strong
                   className={
-                    analytics.pendingExecutiveApprovals > 0 ? 'text-amber-800' : 'text-emerald-800'
+                    analytics.pendingExecutiveApprovals + pumkSummary.pendingExecutiveCount > 0
+                      ? 'text-amber-800'
+                      : 'text-emerald-800'
                   }
                 >
-                  {analytics.pendingExecutiveApprovals} berkas
+                  {analytics.pendingExecutiveApprovals + pumkSummary.pendingExecutiveCount} berkas
                 </strong>
               </div>
               <div>
-                Program perlu perhatian: <strong>{analytics.programsAttention} program</strong>
+                Program/PUMK perhatian:{' '}
+                <strong>
+                  {analytics.programsAttention} PPM · {pumkSummary.groupCounts.Bermasalah + pumkSummary.groupCounts['Perlu Perhatian']} PUMK
+                </strong>
               </div>
             </div>
           </button>
@@ -401,6 +438,127 @@ export const DashboardPanel: React.FC<DashboardPanelProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Portofolio Koperasi & PUMK Live (Kolektibilitas Otomatis DPD & Kemandirian Mitra) */}
+        <div className="bg-white border border-slate-200/90 rounded-xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-base font-bold text-slate-950">
+                Portofolio Pendanaan PUMK &amp; Kolektibilitas Mitra (Live)
+              </h3>
+              <p className="text-xs text-slate-500">
+                Real-time dari transaksi VA, perhitungan DPD otomatis 6 kategori, dan hasil Penilaian Final Graduation.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigateMenu('pumk', 'data-mitra')}
+                className="text-xs font-semibold text-emerald-800 hover:text-emerald-950 inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span>Data Mitra</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateMenu('pumk', 'pengajuan')}
+                className="text-xs font-semibold text-sky-800 hover:text-sky-950 inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span>Kelola PUMK</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-sm tabular-nums">
+            <div className="rounded-lg border border-slate-200 bg-[#FAFAF8] p-3">
+              <div className="text-xs text-slate-500">Plafon PUMK Tersalur</div>
+              <div className="mt-1 font-bold text-slate-950">
+                {formatRupiahCompact(pumkSummary.totalDisbursedPlafon)}
+              </div>
+              <div className="text-[11px] text-slate-500">
+                {pumkSummary.uniquePartnersCount} mitra unik · {pumkSummary.totalCases} pengajuan
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-[#FAFAF8] p-3">
+              <div className="text-xs text-slate-500">Sisa Baki Debet Aktif</div>
+              <div className="mt-1 font-bold text-slate-950">
+                {formatRupiahCompact(pumkSummary.totalRemainingBalance)}
+              </div>
+              <div className="text-[11px] text-slate-500">
+                {pumkSummary.activeLoansCount} pinjaman VA aktif
+                {pumkSummary.repaymentPct !== null ? ` · ${pumkSummary.repaymentPct}% termin lunas` : ''}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-[#FAFAF8] p-3">
+              <div className="text-xs text-slate-500">Rasio Bermasalah (DPD ≥90 hr)</div>
+              <div
+                className={`mt-1 font-bold ${
+                  pumkSummary.nplRatio && pumkSummary.nplRatio > 5
+                    ? 'text-rose-700'
+                    : 'text-emerald-800'
+                }`}
+              >
+                {pumkSummary.nplRatio !== null ? `${pumkSummary.nplRatio}%` : '0%'}
+              </div>
+              <div className="text-[11px] text-slate-500">
+                Baki bermasalah: {formatRupiahCompact(pumkSummary.nplBalance)}
+              </div>
+            </div>
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3">
+              <div className="text-xs text-emerald-900">Lulus Graduation (Siap Bank)</div>
+              <div className="mt-1 font-bold text-emerald-950">
+                {pumkSummary.graduationCount} Mitra
+              </div>
+              <div className="text-[11px] text-emerald-800">
+                Repeat Financing: {pumkSummary.repeatCount} · Restrukturisasi pending:{' '}
+                {pumkSummary.pendingRestructureCount}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50/40 px-3 py-2 flex items-center justify-between">
+              <div>
+                <div className="font-bold text-emerald-950">Kelompok Lancar</div>
+                <div className="text-slate-600">DPD 0 hari · Pembinaan &amp; tiering</div>
+              </div>
+              <span className="font-bold text-emerald-900 tabular-nums">
+                {pumkSummary.groupCounts.Lancar} mitra
+              </span>
+            </div>
+            <div className="rounded-lg border border-amber-200 bg-amber-50/40 px-3 py-2 flex items-center justify-between">
+              <div>
+                <div className="font-bold text-amber-950">Kelompok Perhatian</div>
+                <div className="text-slate-600">Terlambat &amp; DPK (1–89 hr)</div>
+              </div>
+              <span className="font-bold text-amber-900 tabular-nums">
+                {pumkSummary.groupCounts['Perlu Perhatian']} mitra
+              </span>
+            </div>
+            <div className="rounded-lg border border-rose-200 bg-rose-50/40 px-3 py-2 flex items-center justify-between">
+              <div>
+                <div className="font-bold text-rose-950">Kelompok Bermasalah</div>
+                <div className="text-slate-600">Kurang Lancar, Diragukan, Macet (≥90 hr)</div>
+              </div>
+              <span className="font-bold text-rose-900 tabular-nums">
+                {pumkSummary.groupCounts.Bermasalah} mitra
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Peta GIS Sebaran Wilayah Operasi + Peringkat Proposal Terbanyak & PUMK Terbanyak */}
+        <ExecutiveGisMap
+          ppmRegions={analytics.byRegion}
+          pumkRegions={pumkSummary.byRegion}
+          ppmCases={liveFlow?.cases || []}
+          pumkCases={pumkSummary.cases}
+          activeRegionFilter={filters.region}
+          onSelectRegionFilter={(reg) => setFilters((f) => ({ ...f, region: reg }))}
+          onNavigatePpm={() => onNavigateMenu('implementasi', 'ppm')}
+          onNavigatePumk={() => onNavigateMenu('pumk', 'data-mitra')}
+        />
 
         {/* Baris 2: Realisasi per Pilar & KPI / Dampak / SROI */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -612,19 +770,39 @@ export const DashboardPanel: React.FC<DashboardPanelProps> = ({
               <h3 className="text-base font-bold text-slate-950">Risiko &amp; Perhatian Eksekutif</h3>
             </div>
 
-            {analytics.highRiskItems.length === 0 ? (
+            {analytics.highRiskItems.length === 0 && pumkSummary.executiveRisks.length === 0 ? (
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 flex items-start gap-2.5 text-sm text-emerald-900">
                 <CheckCircle2 className="w-5 h-5 flex-shrink-0 text-emerald-700 mt-0.5" />
                 <div>
                   <div className="font-semibold">Portofolio Dalam Kondisi Terkendali</div>
                   <p className="text-xs text-emerald-800 mt-0.5">
-                    Tidak ada risiko tinggi, penyimpangan anggaran, atau persetujuan tertunda pada
-                    filter saat ini.
+                    Tidak ada risiko tinggi, penyimpangan anggaran, tunggakan PUMK bermasalah, atau
+                    persetujuan tertunda pada filter saat ini.
                   </p>
                 </div>
               </div>
             ) : (
               <div className="space-y-2.5">
+                {pumkSummary.executiveRisks.map((risk) => (
+                  <button
+                    key={risk.id}
+                    type="button"
+                    onClick={() =>
+                      onNavigateMenu('pumk', 'pengajuan', { caseId: risk.caseId })
+                    }
+                    className={`w-full text-left rounded-xl border p-3.5 space-y-1 transition-colors cursor-pointer ${
+                      risk.severity === 'Tinggi'
+                        ? 'border-rose-200 bg-rose-50/60 hover:border-rose-400'
+                        : 'border-amber-200 bg-amber-50/60 hover:border-amber-400'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-950 text-xs">{risk.title}</span>
+                      <StatusBadge value={risk.severity} />
+                    </div>
+                    <p className="text-xs text-slate-700">{risk.detail}</p>
+                  </button>
+                ))}
                 {analytics.highRiskItems.map((risk) => (
                   <button
                     key={risk.id}
@@ -667,7 +845,9 @@ export const DashboardPanel: React.FC<DashboardPanelProps> = ({
   // 2. DASHBOARD MANAJERIAL (Kepala Divisi, Kabid & Pimpinan Unit — Pengendalian)
   // =========================================================================
   if (submoduleId === 'manajerial') {
-    const totalPendingWorkload = analytics.roleWorkloads.reduce((s, w) => s + w.total, 0);
+    const pumkPendingWorkload = pumkSummary.roleWorkloads.reduce((s, w) => s + w.count, 0);
+    const totalPendingWorkload =
+      analytics.roleWorkloads.reduce((s, w) => s + w.total, 0) + pumkPendingWorkload;
     return (
       <div className="space-y-6">
         {renderControlHeader(
@@ -866,6 +1046,27 @@ export const DashboardPanel: React.FC<DashboardPanelProps> = ({
                   </button>
                 </div>
               ))}
+              {pumkSummary.roleWorkloads.map((w) => (
+                <div key={w.role} className="py-2.5 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-semibold text-slate-900">{w.role}</div>
+                    <div className="text-xs text-slate-500">
+                      Modul Koperasi &amp; PUMK (login: <code>{w.loginHint}</code>)
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateMenu('pumk', 'pengajuan')}
+                    className={`px-2.5 py-1 rounded-full text-xs font-bold tabular-nums cursor-pointer ${
+                      w.count > 0
+                        ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+                        : 'bg-slate-100 text-slate-500'
+                    }`}
+                  >
+                    {w.count} Antrean
+                  </button>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -912,44 +1113,70 @@ export const DashboardPanel: React.FC<DashboardPanelProps> = ({
               )}
             </div>
 
-            {/* Ringkasan Portofolio PUMK (sesuai kewenangan — Bagian 4 PDF) */}
+            {/* Ringkasan Portofolio PUMK (Live dari pumk_flow.json) */}
             <div className="bg-white border border-slate-200/90 rounded-xl p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-base font-bold text-slate-950">
-                  Ringkasan Portofolio PUMK (Snapshot)
+                  Ringkasan Portofolio PUMK (Live)
                 </h3>
                 <button
                   type="button"
-                  onClick={() => onNavigateMenu('pumk', 'portofolio-pumk')}
+                  onClick={() => onNavigateMenu('pumk', 'data-mitra')}
                   className="text-xs font-semibold text-sky-800 hover:text-sky-950 inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <span>Buka PUMK</span>
+                  <span>Buka Data Mitra</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
               <div className="grid grid-cols-3 gap-2.5 text-xs tabular-nums">
                 <div className="rounded-lg border border-slate-200 bg-[#FAFAF8] p-3">
-                  <div className="text-slate-500">Saldo Pokok Aktif</div>
+                  <div className="text-slate-500">Sisa Baki Aktif</div>
                   <div className="mt-1 font-bold text-slate-950">
-                    {formatRupiahCompact(totalSisaPumk)}
+                    {formatRupiahCompact(pumkSummary.totalRemainingBalance)}
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    {pumkSummary.repaymentPct !== null ? `${pumkSummary.repaymentPct}% VA lunas` : 'Belum cair'}
                   </div>
                 </div>
                 <div className="rounded-lg border border-slate-200 bg-[#FAFAF8] p-3">
-                  <div className="text-slate-500">Pengajuan Baru</div>
+                  <div className="text-slate-500">Mitra &amp; Graduation</div>
                   <div className="mt-1 font-bold text-slate-950">
-                    {pumk.applications.length} Mitra
+                    {pumkSummary.uniquePartnersCount} Mitra
+                  </div>
+                  <div className="text-[11px] text-emerald-800 font-medium">
+                    Lulus: {pumkSummary.graduationCount} · Repeat: {pumkSummary.repeatCount}
                   </div>
                 </div>
                 <div className="rounded-lg border border-slate-200 bg-[#FAFAF8] p-3">
-                  <div className="text-slate-500">Rasio NPL (&gt;90 hr)</div>
+                  <div className="text-slate-500">Rasio Bermasalah</div>
                   <div
                     className={`mt-1 font-bold ${
-                      nplRatio && Number(nplRatio) > 5 ? 'text-rose-700' : 'text-emerald-800'
+                      pumkSummary.nplRatio && pumkSummary.nplRatio > 5
+                        ? 'text-rose-700'
+                        : 'text-emerald-800'
                     }`}
                   >
-                    {nplRatio !== null ? `${nplRatio}%` : 'Belum tersedia'}
+                    {pumkSummary.nplRatio !== null ? `${pumkSummary.nplRatio}%` : '0%'}
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    Bermasalah: {pumkSummary.groupCounts.Bermasalah} · Perhatian:{' '}
+                    {pumkSummary.groupCounts['Perlu Perhatian']}
                   </div>
                 </div>
+              </div>
+              <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-1.5 text-[11px]">
+                <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
+                  Rintisan: {pumkSummary.tierCounts.Rintisan}
+                </span>
+                <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-medium">
+                  Berkembang: {pumkSummary.tierCounts.Berkembang}
+                </span>
+                <span className="px-2 py-0.5 rounded bg-sky-50 text-sky-800 font-medium">
+                  Mandiri: {pumkSummary.tierCounts.Mandiri}
+                </span>
+                <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-semibold">
+                  Siap Bank (KUR): {pumkSummary.tierCounts['Siap Bank (KUR)']}
+                </span>
               </div>
             </div>
           </div>
@@ -1131,6 +1358,123 @@ export const DashboardPanel: React.FC<DashboardPanelProps> = ({
                       Periksa
                     </button>
                   </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Area Kerja PUMK: Antrean Tindak Lanjut & Early Warning DPD */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white border border-slate-200/90 rounded-xl p-5 space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ClipboardList className="w-4 h-4 text-amber-600" />
+              <h3 className="text-base font-bold text-slate-950">
+                Antrean Tindak Lanjut PUMK ({pumkSummary.actionableQueue.length})
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigateMenu('pumk', 'pengajuan')}
+              className="text-xs font-semibold text-sky-800 hover:text-sky-950 inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span>Buka PUMK</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {pumkSummary.actionableQueue.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-5 text-center text-xs text-slate-500">
+              Tidak ada pengajuan atau pinjaman PUMK yang menunggu tindakan peran Anda saat ini.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {pumkSummary.actionableQueue.map((item) => (
+                <div key={item.id} className="py-3 flex items-start justify-between gap-3 text-xs">
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono font-semibold text-sky-900">{item.regNo}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[11px] font-bold">
+                        {item.actionHint}
+                      </span>
+                    </div>
+                    <div className="font-semibold text-slate-950 text-sm truncate">
+                      {item.businessName}
+                    </div>
+                    <div className="text-slate-600">
+                      {item.applicantName} · {item.region}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
+                    <StatusBadge value={item.status} />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onNavigateMenu('pumk', 'pengajuan', { caseId: item.id })
+                      }
+                      className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold cursor-pointer"
+                    >
+                      Tindak Lanjut
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-white border border-slate-200/90 rounded-xl p-5 space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-600" />
+              <h3 className="text-base font-bold text-slate-950">
+                Early Warning &amp; Tunggakan VA PUMK ({pumkSummary.earlyWarningLoans.length})
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigateMenu('pumk', 'data-mitra')}
+              className="text-xs font-semibold text-sky-800 hover:text-sky-950 inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span>Data Mitra</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {pumkSummary.earlyWarningLoans.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-emerald-200 bg-emerald-50/40 p-5 text-center text-xs text-emerald-900">
+              Seluruh angsuran VA PUMK aktif dalam kondisi lancar (belum ada jatuh tempo H-7 maupun tunggakan DPD).
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {pumkSummary.earlyWarningLoans.map((item) => (
+                <div key={item.id} className="py-3 flex items-start justify-between gap-3 text-xs">
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono font-semibold text-slate-900">{item.regNo}</span>
+                      <StatusBadge value={item.collectibility} />
+                      {item.maxDpd > 0 && (
+                        <span className="font-mono font-bold text-rose-700">
+                          DPD {item.maxDpd} hari
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-semibold text-slate-950 text-sm truncate">
+                      {item.businessName}
+                    </div>
+                    <div className="text-slate-600">{item.message}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onNavigateMenu('pumk', 'pengajuan', { caseId: item.id })
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-[#0B1F33] hover:bg-[#132F4C] text-white font-semibold cursor-pointer flex-shrink-0"
+                  >
+                    Buka
+                  </button>
                 </div>
               ))}
             </div>
